@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud Dimensions capstone · John Watkins</title>
+  <meta name="description" content="ServiceNow Personal Developer Instance for the fictional Cloud Dimensions enterprise. Catalog items, Workflow Studio, access control, and SLA dashboards. December 2026.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a class="brand" href="index.html">John Watkins</a>
+      <ul>
+        <li><a href="index.html">Work</a></li>
+        <li><a href="write-ups.html">Write-ups</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="kicker">ServiceNow · ITSM · Workflow Studio</p>
+      <h1>Cloud Dimensions capstone</h1>
+      <p class="lede">
+        End-to-end Personal Developer Instance for a fictional enterprise.
+        Practice for ServiceNow Administration Fundamentals and Administration
+        Extras, December 2026. The build covers platform administration,
+        least-privilege access, automated fulfillment, and SLA reporting.
+        Cloud Dimensions is fictional.
+      </p>
+      <div class="actions">
+        <a class="btn" href="servicenow-cloud-dimensions/README.md">Read the notes</a>
+        <a class="btn btn-secondary" href="index.html">Back to projects</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Lab environment</h2>
+      <p class="lede">
+        A Personal Developer Instance hibernates and is reclaimed after
+        inactivity. This page records the architecture, the access controls,
+        and the checks from the finished build.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>What is in the build</h2>
+      <ul class="plain">
+        <li>Instance and data: scoped changes in named Update Sets, custom form layouts and templates, and Common Service Data Model hygiene so configuration records stay clean.</li>
+        <li>Service Catalog and Incident Management: catalog items with variable sets, UI policies, and assignment rules that route a request to the fulfillment group that owns it.</li>
+        <li>Workflow Studio: approval chains, task generation, and SLA escalation notices in place of manual email handoffs.</li>
+        <li>Platform Analytics: open incidents by priority, assignment-group workload, and SLA compliance.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>Security and governance</h2>
+      <p class="lede">
+        Roles and access control lists were checked with user impersonation
+        before the Update Set was closed.
+      </p>
+      <dl class="facts">
+        <dt>Roles and groups</dt>
+        <dd>Requesters, ITIL fulfillers, and platform administrators inherit roles from groups. Roles are not assigned directly on the user record. Group inheritance and module visibility were checked on test accounts.</dd>
+        <dt>Access control lists</dt>
+        <dd>Record-level and field-level write access on fulfillment fields is limited to the assignment groups that own them. A non-privileged user, impersonated, could read those fields and could not edit them.</dd>
+        <dt>Release hygiene</dt>
+        <dd>Out-of-the-box configuration comes first. Custom scripts are used where the platform does not already do the job. Every change sits in a named Update Set, reviewed for conflicts before export.</dd>
+      </dl>
+    </section>
+
+    <section class="section">
+      <h2>AI readiness and delivery</h2>
+      <p class="lede">
+        The same scenario was mapped to Strategic Portfolio Management and
+        Now Assist readiness from the Associate AI Technical Project Manager
+        Career Journey.
+      </p>
+      <ul class="plain">
+        <li>Clean data: standard categories, CMDB relationships, and resolution notes so later Now Assist summaries and virtual-agent deflection read reliable records.</li>
+        <li>Delivery: acceptance criteria and user-acceptance checks written down before a change is promoted.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 John Watkins</p>
+  </footer>
+</body>
+</html>
