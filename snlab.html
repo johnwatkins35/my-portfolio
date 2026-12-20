@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SNLab · John Watkins</title>
+  <meta name="description" content="SNLab is a simulated ServiceNow workspace for Cloud Dimensions. Incident triage, ACL impersonation, vulnerability response, and machine-identity audit. Lab state stays in the browser.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a class="brand" href="index.html">John Watkins</a>
+      <ul>
+        <li><a href="index.html">Work</a></li>
+        <li><a href="write-ups.html">Write-ups</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="kicker">ServiceNow · browser lab</p>
+      <h1>SNLab</h1>
+      <p class="lede">
+        A simulated Service Operations Workspace for the fictional Cloud
+        Dimensions enterprise. Visitors can triage an incident, test an
+        access-control rule by impersonation, group a vulnerability, and
+        audit a machine identity. Lab state stays in the browser. A
+        Personal Developer Instance hibernates after inactivity, so this
+        lab is the public record a hiring manager can open with no login.
+        It is not a live ServiceNow instance.
+      </p>
+      <div class="actions">
+        <a class="btn" href="snlab/index.html">Launch SNLab</a>
+        <a class="btn btn-secondary" href="servicenow-cloud-dimensions.html">Cloud Dimensions write-up</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Four graded scenarios</h2>
+      <ul class="plain">
+        <li>ITSM: P2 VPN and MFA outage INC0010412. Assign Tier 2 Identity &amp; Access, link Known Error PRB0040019, write notes, and resolve before the SLA breaches.</li>
+        <li>SNAF: junior analyst Maya Ortiz can read sn_si_incident. Impersonate itil_user and sn_si.analyst, inspect the ACL, and restrict read to sn_si.analyst.</li>
+        <li>SecOps: critical Tenable / ACAS finding VUL0008812 on classified enclave Windows Servers. Group the CIs and open Standard Change CHG0030115.</li>
+        <li>Platform Security: integration account svc_tenable_sync. Drop admin, keep sn_vul.import and cmdb_read, rotate the token, and confirm Log Export Service telemetry.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>How the simulation maps to a PDI</h2>
+      <dl class="facts">
+        <dt>Workspace</dt>
+        <dd>Lists and forms follow Service Operations Workspace: incidents, problems, changes, security incidents, vulnerable items, and CMDB rows. Numbers such as INC0010412 are lab records.</dd>
+        <dt>Impersonation</dt>
+        <dd>The header dropdown switches the current user. Maya Ortiz holds itil_user. Sam Reed holds sn_si.analyst. The lab operator holds admin so every module stays reachable after a test.</dd>
+        <dt>ACL</dt>
+        <dd>One read rule on sn_si_incident starts open to itil_user. After the fix, Maya is denied and Sam still sees the records. The check is role membership, the same idea as a table ACL on a PDI.</dd>
+        <dt>Change from a vuln</dt>
+        <dd>Classified enclave servers are not patched from the vulnerable-item form. The lab groups those CIs, then opens a Standard Change linked to VUL0008812.</dd>
+        <dt>Machine identity</dt>
+        <dd>svc_tenable_sync starts with admin and an aging token. Least privilege for this sync is import plus CMDB read. Log Export Service is the telemetry check.</dd>
+      </dl>
+    </section>
+
+    <section class="section">
+      <h2>What this lab is not</h2>
+      <p class="lede">
+        SNLab does not run Workflow Studio, a real CMDB, or a Tenable
+        scanner. The Cloud Dimensions capstone write-up records the
+        Personal Developer Instance build: catalog items, Workflow Studio,
+        and SLA dashboards. SNLab is the click-through workspace beside
+        that write-up.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 John Watkins</p>
+  </footer>
+</body>
+</html>
