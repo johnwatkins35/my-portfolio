@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridiron Dice</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏈</text></svg>">
+<style>
+  :root {
+    --bg: #07110c;
+    --panel: #102018;
+    --panel-2: #173024;
+    --line: #234232;
+    --ink: #e8f2e6;
+    --muted: #9fb3a4;
+    --gold: #f0c14a;
+    --gold-2: #a97820;
+    --good: #1f8a46;
+    --bad: #9d2c3a;
+    --turf: #167a38;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: Bahnschrift, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, rgba(240, 193, 74, .08), transparent 50%),
+      radial-gradient(900px 600px at 100% 100%, rgba(22, 122, 56, .18), transparent 45%),
+      var(--bg);
+  }
+  button, input, select { font-family: inherit; color: inherit; }
+  button {
+    cursor: pointer;
+    background: #f4f1e8;
+    color: #102018;
+    border: 1px solid #c9c2b0;
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-weight: 700;
+  }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .wrap { width: min(1180px, calc(100% - 28px)); margin: 0 auto; padding: 22px 0 48px; }
+  h1 { margin: 0; font-size: clamp(40px, 6vw, 68px); letter-spacing: .04em; line-height: .9; }
+  h1 span { color: var(--gold); }
+  .lede { color: var(--muted); font-size: 18px; margin: 8px 0 0; max-width: 640px; }
+  .boot {
+    margin: 12px auto;
+    width: min(1180px, calc(100% - 28px));
+    color: #ffb4b4;
+  }
+  .pick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px; }
+  .picker {
+    background: rgba(16, 32, 24, .92);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px;
+    min-width: 0;
+  }
+  .picker h2 { margin: 0 0 10px; font-size: 20px; }
+  .name {
+    width: 100%;
+    background: #0b1812;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .search {
+    width: 100%;
+    background: #0b1812;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .seg { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+  .seg button, .ghost, .gold, .danger, .good {
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #0d1c15;
+    color: var(--ink);
+    padding: 8px 12px;
+  }
+  .seg button.on { background: var(--gold); color: #1a1408; border-color: var(--gold); font-weight: 700; }
+  .group {
+    width: 100%;
+    background: #0b1812;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+    margin-bottom: 8px;
+  }
+  .selcard {
+    min-height: 64px;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: #0b1812;
+    border: 1px dashed var(--line);
+  }
+  .selcard strong { display: block; font-size: 18px; }
+  .selcard span { color: var(--muted); font-size: 13px; }
+  .list { max-height: 340px; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .list h3 { margin: 8px 0 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  .team-btn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    background: #0e1f17;
+    border: 1px solid #1c3829;
+    border-left: 8px solid var(--c);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .team-btn small { display: block; color: var(--muted); font-size: 12px; }
+  .team-btn .abbr { font-weight: 800; color: var(--c2); }
+  .team-btn.selected { box-shadow: inset 0 0 0 2px var(--gold); }
+  .team-btn.taken { opacity: .38; }
+  .empty { color: var(--muted); margin: 8px; }
+  .startbar {
+    position: sticky;
+    bottom: 12px;
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    background: rgba(8, 17, 12, .94);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 14px;
+  }
+  .lengths { display: flex; gap: 14px; flex-wrap: wrap; }
+  .lengths label { color: var(--muted); }
+  .gold {
+    background: linear-gradient(#ffe08a, var(--gold));
+    color: #1a1408;
+    border-color: #e7c56a;
+    font-weight: 800;
+    padding: 12px 18px;
+  }
+  .good { background: var(--good); border-color: #3dba6e; font-weight: 800; }
+  .danger { background: var(--bad); border-color: #d25b68; font-weight: 800; }
+  .ghost { background: transparent; }
+  details.help { margin-top: 18px; color: var(--muted); }
+  details.help summary { cursor: pointer; color: var(--ink); font-size: 16px; }
+  details.help ul { line-height: 1.45; }
+  .bugbar { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; }
+  .bug {
+    border-radius: 14px;
+    padding: 10px 12px;
+    min-height: 84px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .bug.away { text-align: right; align-items: flex-end; }
+  .bug .who { font-size: 12px; opacity: .8; letter-spacing: .08em; text-transform: uppercase; }
+  .bug .team { font-size: 22px; font-weight: 800; line-height: 1; }
+  .bug .meta { font-size: 13px; opacity: .85; }
+  .midbug {
+    text-align: center;
+    background: #08140e;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 8px;
+    min-width: 180px;
+  }
+  .midbug b { display: block; font-size: 28px; letter-spacing: .04em; }
+  .midbug span { color: var(--muted); font-size: 13px; }
+  .scores { font-variant-numeric: tabular-nums; font-size: 34px; font-weight: 800; line-height: 1; }
+  .board-scroll { overflow-x: auto; margin: 12px 0; }
+  .board {
+    background: #0c351c;
+    border: 12px solid #082616;
+    border-radius: 14px;
+    box-shadow: 0 14px 30px rgba(0,0,0,.35), inset 0 0 0 3px #f3f6f1;
+    padding: 8px;
+  }
+  .field {
+    position: relative;
+    height: 300px;
+    min-width: 820px;
+    display: grid;
+    grid-template-columns: 52px 1fr 52px;
+    background: #187a38;
+    overflow: hidden;
+  }
+  .endzone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #146832;
+    color: #f4f7f1;
+    border-right: 3px solid #f4f7f1;
+  }
+  .endzone.right { border-right: 0; border-left: 3px solid #f4f7f1; }
+  .endzone span {
+    font-weight: 800;
+    letter-spacing: .22em;
+    font-size: 15px;
+    writing-mode: vertical-rl;
+  }
+  .endzone.left span { transform: rotate(180deg); }
+  .turf {
+    position: relative;
+    background: repeating-linear-gradient(#187a38 0 9px, #157334 9px 18px);
+  }
+  .yl {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: rgba(255,255,255,.9);
+    transform: translateX(-50%);
+  }
+  .ynum {
+    position: absolute;
+    bottom: 6px;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 800;
+    color: rgba(255,255,255,.92);
+    text-shadow: 0 1px 2px rgba(0,0,0,.45);
+    z-index: 2;
+  }
+  .slate {
+    position: absolute;
+    top: 8px;
+    width: min(360px, 44%);
+    background: #f6f3ea;
+    color: #161616;
+    border: 2px solid #161616;
+    z-index: 4;
+  }
+  .slate.left { left: 8px; }
+  .slate.right { right: 8px; }
+  .slate-grid { display: grid; grid-template-columns: 1.35fr repeat(4, 1fr); }
+  .slate-grid div { text-align: center; padding: 3px 2px 4px; border-left: 1px solid #161616; min-width: 0; }
+  .slate-grid div:first-child { border-left: 0; }
+  .slate-grid em, .track span { font-style: normal; letter-spacing: .06em; }
+  .slate-grid em { display: block; font-size: 9px; font-weight: 700; }
+  .slate-grid small { display: block; font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slate-grid b { display: block; font-size: 20px; line-height: 1; margin-top: 1px; }
+  .track {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid #161616;
+    padding: 3px 6px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+  .pips { display: flex; gap: 4px; }
+  .pips i {
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid #161616;
+    border-radius: 50%;
+    display: block;
+  }
+  .pips i.used { background: #161616; }
+  .marker {
+    position: absolute;
+    top: 62%;
+    width: 36px;
+    height: 22px;
+    margin-left: -18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 40%, #8a4b24, #4a2612 70%);
+    box-shadow: 0 6px 10px rgba(0,0,0,.35);
+    z-index: 3;
+    animation: glide .45s ease;
+  }
+  .marker::after {
+    content: "";
+    position: absolute;
+    left: 16px;
+    top: 3px;
+    bottom: 3px;
+    width: 3px;
+    background: #f4f1e8;
+  }
+  .marker i {
+    position: absolute;
+    top: -14px;
+    left: 9px;
+    border: 6px solid transparent;
+  }
+  .marker i.right { border-left: 9px solid #fff; }
+  .marker i.left { border-right: 9px solid #fff; left: 4px; }
+  .triangle {
+    position: absolute;
+    bottom: 26px;
+    width: 0;
+    height: 0;
+    margin-left: -8px;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-bottom: 14px solid #ffe14a;
+    filter: drop-shadow(0 2px 1px rgba(0,0,0,.35));
+    z-index: 3;
+  }
+  .chart-dice {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    min-height: 84px;
+    margin: 0 0 10px;
+  }
+  .chart-dice .readout {
+    margin: 0;
+    color: #f4f7f1;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .chart-dice .readout b { color: var(--gold); }
+  @keyframes glide {
+    from { left: calc(var(--from) * 1%); }
+    to { left: calc(var(--to) * 1%); }
+  }
+  .banner {
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    margin-bottom: 12px;
+    min-height: 78px;
+  }
+  .banner.good { border-color: #3dba6e; }
+  .banner.bad { border-color: #d25b68; }
+  .banner.score { border-color: var(--gold); background: #231c0c; }
+  .banner h3 { margin: 0 0 4px; font-size: 26px; }
+  .banner p { margin: 0; color: var(--muted); }
+  .dice { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .die {
+    width: 74px;
+    height: 74px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+  }
+  .die b { font-size: 32px; line-height: 1; }
+  .die em { font-style: normal; font-size: 10px; letter-spacing: .12em; }
+  .die.white, .die.lock, .die.row, .die.col { background: #f4f1e8; color: #1b1b1b; }
+  .die.green { background: #168a45; color: white; }
+  .die.lock { box-shadow: inset 0 0 0 3px var(--gold); }
+  .die.spin:not(.lock) b { visibility: hidden; }
+  .die.spin:not(.lock) { animation: tumble .7s linear; }
+  @keyframes tumble { 50% { transform: rotate(160deg) scale(1.06); } }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 6px solid var(--c, var(--gold));
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .card h3 { margin: 0 0 6px; }
+  .card p, .hint { color: var(--muted); margin: 6px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .stack button { width: 100%; }
+  button.timeout {
+    background: #f4f1e8;
+    color: #102018;
+    border-color: #c9c2b0;
+    font-weight: 800;
+  }
+  select[data-wild] {
+    width: min(280px, 100%);
+    margin-top: 4px;
+    padding: 8px 10px;
+    background: #f4f1e8;
+    color: #102018;
+    color-scheme: light;
+    border: 1px solid #c9c2b0;
+    border-radius: 8px;
+    font-weight: 700;
+  }
+  select[data-wild] option { background: #f4f1e8; color: #102018; }
+  .stack .gold, .stack .good, .stack .danger, .stack .ghost, .stack .timeout { border-radius: 12px; }
+  .chart-board { margin-top: 16px; }
+  .chart-board h2 {
+    margin: 2px 0 8px;
+    text-align: center;
+    letter-spacing: .22em;
+    font-size: 13px;
+    color: #e7f2e6;
+  }
+  .chart-wrap { overflow-x: auto; }
+  .chart {
+    display: grid;
+    grid-template-columns: 28px 46px repeat(12, minmax(38px, 1fr));
+    gap: 3px;
+    min-width: 680px;
+  }
+  .h { display: grid; place-items: center; color: var(--muted); font-size: 12px; font-weight: 700; border-radius: 4px; }
+  .h.x { color: #ff8d98; }
+  .h.lock { color: var(--gold); }
+  .h.on { background: var(--gold); color: #1a1408; }
+  .cell {
+    min-height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    background: #244434;
+  }
+  .cell.gain { background: #1d6b3a; }
+  .cell.loss, .cell.bad { background: #8d2433; }
+  .cell.ng { background: #3d4a40; }
+  .cell.td { background: var(--gold); color: #1a1408; }
+  .cell.to { background: #1d4f8f; }
+  .cell.wild { background: #54358f; }
+  .cell.lane { box-shadow: inset 0 0 0 2px rgba(240, 193, 74, .7); }
+  .cell.hot { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--gold); position: relative; z-index: 1; }
+  .cell.dim { opacity: .28; }
+  .cell.glhot { box-shadow: inset 0 0 0 2px var(--gold); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+  .log {
+    margin-top: 14px;
+    background: #0c1913;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 12px;
+    max-height: 220px;
+    overflow: auto;
+  }
+  .log h3 { margin: 0 0 6px; }
+  .log li { margin: 4px 0; color: #d5e4d8; }
+  .topactions { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .mini { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 0; margin: 8px 0; list-style: none; color: var(--muted); }
+  .final { text-align: center; padding: 18px 8px 6px; }
+  .final .scores { font-size: 64px; }
+  @media (max-width: 980px) {
+    .pick-grid, .cards, .bugbar { grid-template-columns: 1fr; }
+    .bug.away { text-align: left; align-items: flex-start; }
+    .slate-grid b { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marker, .die.spin { animation: none !important; }
+    .die.spin:not(.lock) b { visibility: visible; }
+  }
+</style>
+</head>
+<body>
+<p id="boot-error" class="boot" hidden></p>
+<section id="setup" class="screen active">
+  <div class="wrap">
+    <h1>GRIDIRON <span>DICE</span></h1>
+    <p class="lede" id="team-count">Two players on this PC. Each of you picks an NFL or college team, then you share the keyboard like a tabletop game.</p>
+    <div class="pick-grid">
+      <div class="picker" id="picker-0">
+        <h2>Player 1</h2>
+        <input id="name-0" class="name" maxlength="24" placeholder="Name (optional)" autocomplete="off">
+        <div id="sel-0" class="selcard">Pick a team.</div>
+        <input id="q-0" class="search" placeholder="Search Chiefs, Buckeyes, SEC…" autocomplete="off">
+        <div class="seg" data-player="0">
+          <button type="button" data-league="NFL" class="on">NFL</button>
+          <button type="button" data-league="College">College</button>
+          <button type="button" data-league="all">All</button>
+          <button type="button" class="ghost" data-random="0">Random</button>
+        </div>
+        <select id="group-0" class="group"></select>
+        <div id="list-0" class="list"></div>
+      </div>
+      <div class="picker" id="picker-1">
+        <h2>Player 2</h2>
+        <input id="name-1" class="name" maxlength="24" placeholder="Name (optional)" autocomplete="off">
+        <div id="sel-1" class="selcard">Pick a team.</div>
+        <input id="q-1" class="search" placeholder="Search Alabama, Eagles, Big Ten…" autocomplete="off">
+        <div class="seg" data-player="1">
+          <button type="button" data-league="NFL">NFL</button>
+          <button type="button" data-league="College" class="on">College</button>
+          <button type="button" data-league="all">All</button>
+          <button type="button" class="ghost" data-random="1">Random</button>
+        </div>
+        <select id="group-1" class="group"></select>
+        <div id="list-1" class="list"></div>
+      </div>
+    </div>
+    <div class="startbar">
+      <div class="lengths">
+        <label><input type="radio" name="len" value="5" checked> Quick · 5 drives each</label>
+        <label><input type="radio" name="len" value="10"> Full · 10 drives each</label>
+      </div>
+      <button type="button" class="gold" id="start" disabled>Start game</button>
+    </div>
+    <details class="help">
+      <summary>How to play</summary>
+      <ul>
+        <li>High roll on the toss chooses to receive or kick. Drives start at your own 25 unless a punt, kick return, or turnover says otherwise.</li>
+        <li>You have 4 downs to make 10 yards. The white line is the ball. The gold line is the first-down marker.</li>
+        <li>The white die is the row. One green die is a short column, 1–6. Both green dice add up to the column, 2–12, and open almost the whole chart.</li>
+        <li>Inside the 5, roll only the white die on the GL strip.</li>
+        <li>A gain bigger than the distance to the end zone is no gain. Score by hitting the exact yards, or by landing on TD.</li>
+        <li>A loss that would run out the back of your end zone is no gain. Penalties stop at the 1 and replay the down.</li>
+        <li>On 4th down, go for it, punt, or kick a field goal. Chip shots inside 34 yards are good on 2–6. From 35–43, good on 3–6. From 44–46, good on 4–6. From 47–55, good on 5–6.</li>
+        <li>Punt chart: 3 = 25 yards, 11 = 65, 12 = blocked. A punt into the end zone is a touchback at the 20.</li>
+        <li>After a touchdown, the extra point is good on 2–6. A two-point try needs an even roll.</li>
+        <li>Each team gets 3 timeouts (reroll; a second one in a row is a turnover), 5 audibles (lock the row), and 5 blitzes (force the short roll, cross out a column, or knock a goal-line roll onto the full chart).</li>
+        <li>Three TO squares: spend a timeout to reroll, or give the ball away. Three WILD squares are filled in by the team that receives the opening kick.</li>
+        <li>A tie after the scheduled drives goes to overtime: one more drive each, plus a timeout, an audible, and a blitz.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+<section id="game" class="screen"></section>
+<script>
+const GROUP_ORDER = ['AFC East','AFC North','AFC South','AFC West','NFC East','NFC North','NFC South','NFC West','SEC','Big Ten','Big 12','ACC','Pac-12','American','Sun Belt','Conference USA','MAC','Independent'];
+function T(id, league, group, city, name, abbr, color, color2) {
+  return { id, league, group, city, name, abbr, color, color2 };
+}
+const TEAMS = [
+  T('buf','NFL','AFC East','Buffalo','Bills','BUF','#00338D','#C60C30'),
+  T('mia','NFL','AFC East','Miami','Dolphins','MIA','#008E97','#FC4C02'),
+  T('ne','NFL','AFC East','New England','Patriots','NE','#002244','#C60C30'),
+  T('nyj','NFL','AFC East','New York','Jets','NYJ','#125740','#FFFFFF'),
+  T('bal','NFL','AFC North','Baltimore','Ravens','BAL','#241773','#9A7611'),
+  T('cin','NFL','AFC North','Cincinnati','Bengals','CIN','#FB4F14','#000000'),
+  T('cle','NFL','AFC North','Cleveland','Browns','CLE','#311D00','#FF3C00'),
+  T('pit','NFL','AFC North','Pittsburgh','Steelers','PIT','#101820','#FFB612'),
+  T('hou','NFL','AFC South','Houston','Texans','HOU','#03202F','#A71930'),
+  T('ind','NFL','AFC South','Indianapolis','Colts','IND','#002C5F','#A5ACAF'),
+  T('jax','NFL','AFC South','Jacksonville','Jaguars','JAX','#006778','#D7A22A'),
+  T('ten','NFL','AFC South','Tennessee','Titans','TEN','#0C2340','#4B92DB'),
+  T('den','NFL','AFC West','Denver','Broncos','DEN','#FB4F14','#002244'),
+  T('kc','NFL','AFC West','Kansas City','Chiefs','KC','#E31837','#FFB81C'),
+  T('lv','NFL','AFC West','Las Vegas','Raiders','LV','#000000','#A5ACAF'),
+  T('lac','NFL','AFC West','Los Angeles','Chargers','LAC','#0080C6','#FFC20E'),
+  T('dal','NFL','NFC East','Dallas','Cowboys','DAL','#003594','#869397'),
+  T('nyg','NFL','NFC East','New York','Giants','NYG','#0B2265','#A71930'),
+  T('phi','NFL','NFC East','Philadelphia','Eagles','PHI','#004C54','#A5ACAF'),
+  T('was','NFL','NFC East','Washington','Commanders','WSH','#5A1414','#FFB612'),
+  T('chi','NFL','NFC North','Chicago','Bears','CHI','#0B162A','#C83803'),
+  T('det','NFL','NFC North','Detroit','Lions','DET','#0076B6','#B0B7BC'),
+  T('gb','NFL','NFC North','Green Bay','Packers','GB','#203731','#FFB612'),
+  T('min','NFL','NFC North','Minnesota','Vikings','MIN','#4F2683','#FFC62F'),
+  T('atl','NFL','NFC South','Atlanta','Falcons','ATL','#A71930','#000000'),
+  T('car','NFL','NFC South','Carolina','Panthers','CAR','#0085CA','#101820'),
+  T('no','NFL','NFC South','New Orleans','Saints','NO','#101820','#D3BC8D'),
+  T('tb','NFL','NFC South','Tampa Bay','Buccaneers','TB','#D50A0A','#FF7900'),
+  T('ari','NFL','NFC West','Arizona','Cardinals','ARI','#97233F','#FFB612'),
+  T('lar','NFL','NFC West','Los Angeles','Rams','LAR','#003594','#FFA300'),
+  T('sf','NFL','NFC West','San Francisco','49ers','SF','#AA0000','#B3995D'),
+  T('sea','NFL','NFC West','Seattle','Seahawks','SEA','#002244','#69BE28'),
+  T('ala','College','SEC','Alabama','Crimson Tide','ALA','#9E1B32','#828A8F'),
+  T('ark','College','SEC','Arkansas','Razorbacks','ARK','#9D2235','#000000'),
+  T('aub','College','SEC','Auburn','Tigers','AUB','#0C2340','#E87722'),
+  T('fla','College','SEC','Florida','Gators','FLA','#0021A5','#FA4616'),
+  T('uga','College','SEC','Georgia','Bulldogs','UGA','#BA0C2F','#000000'),
+  T('uk','College','SEC','Kentucky','Wildcats','UK','#0033A0','#FFFFFF'),
+  T('lsu','College','SEC','LSU','Tigers','LSU','#461D7C','#FDD023'),
+  T('msst','College','SEC','Mississippi State','Bulldogs','MSST','#660000','#CCC'),
+  T('miz','College','SEC','Missouri','Tigers','MIZ','#000000','#F1B82D'),
+  T('ou','College','SEC','Oklahoma','Sooners','OU','#841617','#FDF9D8'),
+  T('miss','College','SEC','Ole Miss','Rebels','MISS','#CE1126','#14213D'),
+  T('sc','College','SEC','South Carolina','Gamecocks','SC','#73000A','#000000'),
+  T('tenn','College','SEC','Tennessee','Volunteers','TENN','#FF8200','#58595B'),
+  T('tex','College','SEC','Texas','Longhorns','TEX','#BF5700','#FFFFFF'),
+  T('tamu','College','SEC','Texas A&M','Aggies','TAMU','#500000','#FFFFFF'),
+  T('vandy','College','SEC','Vanderbilt','Commodores','VAN','#866D4B','#000000'),
+  T('ill','College','Big Ten','Illinois','Fighting Illini','ILL','#E84A27','#13294B'),
+  T('iu','College','Big Ten','Indiana','Hoosiers','IU','#990000','#EEEDEB'),
+  T('iowa','College','Big Ten','Iowa','Hawkeyes','IOWA','#000000','#FFCD00'),
+  T('md','College','Big Ten','Maryland','Terrapins','MD','#E03A3E','#FFD520'),
+  T('mich','College','Big Ten','Michigan','Wolverines','MICH','#00274C','#FFCB05'),
+  T('msu','College','Big Ten','Michigan State','Spartans','MSU','#18453B','#FFFFFF'),
+  T('minn','College','Big Ten','Minnesota','Golden Gophers','MINN','#7A0019','#FFCC33'),
+  T('neb','College','Big Ten','Nebraska','Cornhuskers','NEB','#E41C38','#F5F1E7'),
+  T('nu','College','Big Ten','Northwestern','Wildcats','NU','#4E2A84','#FFFFFF'),
+  T('osu','College','Big Ten','Ohio State','Buckeyes','OSU','#BB0000','#666666'),
+  T('ore','College','Big Ten','Oregon','Ducks','ORE','#154733','#FEE123'),
+  T('psu','College','Big Ten','Penn State','Nittany Lions','PSU','#041E42','#FFFFFF'),
+  T('pur','College','Big Ten','Purdue','Boilermakers','PUR','#000000','#CEB888'),
+  T('rut','College','Big Ten','Rutgers','Scarlet Knights','RUT','#CC0033','#5F6A72'),
+  T('ucla','College','Big Ten','UCLA','Bruins','UCLA','#2D68C4','#F2A900'),
+  T('usc','College','Big Ten','USC','Trojans','USC','#990000','#FFC72C'),
+  T('wash','College','Big Ten','Washington','Huskies','WASH','#4B2E83','#E8D3A2'),
+  T('wis','College','Big Ten','Wisconsin','Badgers','WIS','#C5050C','#FFFFFF'),
+  T('ariz','College','Big 12','Arizona','Wildcats','ARIZ','#CC0033','#003366'),
+  T('asu','College','Big 12','Arizona State','Sun Devils','ASU','#8C1D40','#FFC627'),
+  T('bay','College','Big 12','Baylor','Bears','BAY','#154734','#FFB81C'),
+  T('byu','College','Big 12','BYU','Cougars','BYU','#002E5D','#FFFFFF'),
+  T('ucf','College','Big 12','UCF','Knights','UCF','#000000','#BA9B37'),
+  T('cincy','College','Big 12','Cincinnati','Bearcats','CINCY','#E00122','#000000'),
+  T('colo','College','Big 12','Colorado','Buffaloes','COLO','#000000','#CFB87C'),
+  T('uh','College','Big 12','Houston','Cougars','HOU','#C8102E','#FFFFFF'),
+  T('isu','College','Big 12','Iowa State','Cyclones','ISU','#C8102E','#F1BE48'),
+  T('ku','College','Big 12','Kansas','Jayhawks','KU','#0051BA','#E8000D'),
+  T('ksu','College','Big 12','Kansas State','Wildcats','KSU','#512888','#FFFFFF'),
+  T('okst','College','Big 12','Oklahoma State','Cowboys','OKST','#FF7300','#000000'),
+  T('tcu','College','Big 12','TCU','Horned Frogs','TCU','#4D1979','#A3A9AC'),
+  T('ttu','College','Big 12','Texas Tech','Red Raiders','TTU','#CC0000','#000000'),
+  T('utah','College','Big 12','Utah','Utes','UTAH','#CC0000','#FFFFFF'),
+  T('wvu','College','Big 12','West Virginia','Mountaineers','WVU','#002855','#EAAA00'),
+  T('bc','College','ACC','Boston College','Eagles','BC','#98002E','#BC9B6A'),
+  T('cal','College','ACC','California','Golden Bears','CAL','#003262','#FDB515'),
+  T('clem','College','ACC','Clemson','Tigers','CLEM','#F56600','#522D80'),
+  T('duke','College','ACC','Duke','Blue Devils','DUKE','#003087','#FFFFFF'),
+  T('fsu','College','ACC','Florida State','Seminoles','FSU','#782F40','#CEB888'),
+  T('gt','College','ACC','Georgia Tech','Yellow Jackets','GT','#003057','#B3A369'),
+  T('lou','College','ACC','Louisville','Cardinals','LOU','#AD0000','#000000'),
+  T('canes','College','ACC','Miami','Hurricanes','MIA','#F47321','#005030'),
+  T('ncst','College','ACC','NC State','Wolfpack','NCST','#CC0000','#000000'),
+  T('unc','College','ACC','North Carolina','Tar Heels','UNC','#7BAFD4','#13294B'),
+  T('pitt','College','ACC','Pitt','Panthers','PITT','#003594','#FFB81C'),
+  T('smu','College','ACC','SMU','Mustangs','SMU','#0033A0','#C8102E'),
+  T('stan','College','ACC','Stanford','Cardinal','STAN','#8C1515','#FFFFFF'),
+  T('syr','College','ACC','Syracuse','Orange','CUSE','#F76900','#000000'),
+  T('uva','College','ACC','Virginia','Cavaliers','UVA','#232D4B','#F84C1E'),
+  T('vt','College','ACC','Virginia Tech','Hokies','VT','#630031','#CF4420'),
+  T('wake','College','ACC','Wake Forest','Demon Deacons','WAKE','#9E7E38','#000000'),
+  T('nd','College','Independent','Notre Dame','Fighting Irish','ND','#0C2340','#C99700'),
+  T('army','College','Independent','Army','Black Knights','ARMY','#000000','#D4BF91'),
+  T('navy','College','Independent','Navy','Midshipmen','NAVY','#00205B','#C5B783'),
+  T('uconn','College','Independent','UConn','Huskies','CONN','#000E2F','#7BADD3'),
+  T('afa','College','Independent','Air Force','Falcons','AFA','#003087','#8A8D8F'),
+  T('orst','College','Pac-12','Oregon State','Beavers','ORST','#DC4405','#000000'),
+  T('wsu','College','Pac-12','Washington State','Cougars','WSU','#981E32','#5E6A71'),
+  T('bsu','College','Pac-12','Boise State','Broncos','BSU','#0033A0','#D64309'),
+  T('csu','College','Pac-12','Colorado State','Rams','CSU','#1E4D2B','#C8C372'),
+  T('fres','College','Pac-12','Fresno State','Bulldogs','FRES','#DB0032','#002E6D'),
+  T('sdsu','College','Pac-12','San Diego State','Aztecs','SDSU','#A6192E','#000000'),
+  T('usu','College','Pac-12','Utah State','Aggies','USU','#0F2439','#FFFFFF'),
+  T('mem','College','American','Memphis','Tigers','MEM','#003087','#898D8D'),
+  T('tul','College','American','Tulane','Green Wave','TULN','#006747','#418F4E'),
+  T('usf','College','American','South Florida','Bulls','USF','#006747','#CFC493'),
+  T('unt','College','American','North Texas','Mean Green','UNT','#00853E','#000000'),
+  T('utsa','College','American','UTSA','Roadrunners','UTSA','#0C2340','#F15A22'),
+  T('rice','College','American','Rice','Owls','RICE','#00205B','#C1C6C8'),
+  T('jmu','College','Sun Belt','James Madison','Dukes','JMU','#450084','#CBB677'),
+  T('app','College','Sun Belt','Appalachian State','Mountaineers','APP','#000000','#FFCC00'),
+  T('ccu','College','Sun Belt','Coastal Carolina','Chanticleers','CCU','#006F71','#A27752'),
+  T('gaso','College','Sun Belt','Georgia Southern','Eagles','GASO','#011E41','#A3AAAE'),
+  T('mrsh','College','Sun Belt','Marshall','Thundering Herd','MRSH','#00B140','#000000'),
+  T('troy','College','Sun Belt','Troy','Trojans','TROY','#8B2332','#B3B5B8'),
+  T('ul','College','Sun Belt','Louisiana','Ragin Cajuns','ULL','#CE181E','#0A0204'),
+  T('usa','College','Sun Belt','South Alabama','Jaguars','USA','#003E7E','#D51C24'),
+  T('lib','College','Conference USA','Liberty','Flames','LIB','#002D62','#C41230'),
+  T('wku','College','Conference USA','Western Kentucky','Hilltoppers','WKU','#C60C30','#1E1E1E'),
+  T('jxst','College','Conference USA','Jacksonville State','Gamecocks','JXST','#CC0000','#FFFFFF'),
+  T('shsu','College','Conference USA','Sam Houston','Bearkats','SHSU','#F78C2A','#000000'),
+  T('ohio','College','MAC','Ohio','Bobcats','OHIO','#00694E','#CDA349'),
+  T('moh','College','MAC','Miami (OH)','RedHawks','MOH','#C3142D','#000000'),
+  T('tol','College','MAC','Toledo','Rockets','TOL','#003E7E','#FFD100'),
+  T('niu','College','MAC','Northern Illinois','Huskies','NIU','#BA0C2F','#000000'),
+  T('buff','College','MAC','Buffalo','Bulls','BUFF','#005BBB','#D4A017')
+];
+
+const CHART = [
+  ['Y6','Y3','Y4','NG','Y8','Y2','Y12','W0','Y18','TD','Y-6','INT'],
+  ['Y4','W1','Y7','Y1','NG','Y5','Y9','Y14','Y-2','Y11','TO','Y22'],
+  ['Y2','Y5','Y3','NG','Y6','Y9','Y4','Y-3','Y5','Y16','FUM','NG'],
+  ['Y8','Y1','NG','Y4','Y3','Y10','Y6','Y13','Y20','FS','Y-5','TO'],
+  ['NG','Y6','Y2','Y7','Y4','TO','Y8','Y15','Y1','Y-8','Y25','HOLD'],
+  ['TD','Y3','Y-4','Y5','NG','Y7','Y2','Y11','Y30','FUM','Y9','W2']
+];
+const GL = ['TD','TD','Y1','NG','TD','FUM'];
+const PUNT = { 1: 18, 2: 22, 3: 25, 4: 32, 5: 36, 6: 41, 7: 45, 8: 50, 9: 55, 10: 60, 11: 65, 12: 'block' };
+const RETURN_SPOT = { 1: 8, 2: 12, 3: 16, 4: 20, 5: 23, 6: 26, 7: 30, 8: 35, 9: 41, 10: 46, 11: 50 };
+const WILDS = [
+  { id: 'y15', label: '15-yard gain', short: '15', k: 'Y', n: 15 },
+  { id: 'y20', label: '20-yard gain', short: '20', k: 'Y', n: 20 },
+  { id: 'y8', label: '8-yard gain', short: '8', k: 'Y', n: 8 },
+  { id: 'td', label: 'Touchdown', short: 'TD', k: 'TD' },
+  { id: 'ng', label: 'No gain', short: 'NO', k: 'NG' },
+  { id: 'fum', label: 'Fumble', short: 'FUM', k: 'FUM' },
+  { id: 'int', label: 'Interception', short: 'INT', k: 'INT' },
+  { id: 'yloss', label: '10-yard loss', short: '-10', k: 'Y', n: -10 },
+  { id: 'hold', label: 'Holding', short: 'HOLD', k: 'HOLD' }
+];
+const WILD_CELLS = [[1, 8], [2, 2], [6, 12]];
+const ORD = ['1st', '2nd', '3rd', '4th'];
+
+const pick = { id: [null, null], league: ['NFL', 'College'], group: ['all', 'all'], q: ['', ''] };
+let state = null;
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function die() { return 1 + Math.floor(Math.random() * 6); }
+function ink(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.64 ? '#172016' : '#fff';
+}
+function groupRank(g) {
+  const i = GROUP_ORDER.indexOf(g);
+  return i === -1 ? 99 : i;
+}
+function teamById(id) { return TEAMS.find((t) => t.id === id); }
+function fullName(team) { return team.city + ' ' + team.name; }
+function short(p) { return p.team.league === 'NFL' ? p.team.name : p.team.city; }
+function other(i) { return 1 - i; }
+function offP() { return state.players[state.offense]; }
+function defP() { return state.players[other(state.offense)]; }
+function winVerb(p) { return p.team.league === 'NFL' ? 'win' : 'wins'; }
+
+function parseCell(code) {
+  if (code === 'NG' || code === 'TD' || code === 'FUM' || code === 'INT' || code === 'HOLD' || code === 'FS' || code === 'TO') return { k: code };
+  if (code[0] === 'W') return { k: 'W', i: Number(code.slice(1)) };
+  if (code[0] === 'Y') return { k: 'Y', n: Number(code.slice(1)) };
+  throw new Error('Bad chart cell ' + code);
+}
+function wildById(id) { return WILDS.find((w) => w.id === id); }
+function resolveCode(code) {
+  const cell = parseCell(code);
+  if (cell.k !== 'W') return cell;
+  const id = (state.wilds || state.wildPick)[cell.i];
+  const w = wildById(id);
+  return w.k === 'Y' ? { k: 'Y', n: w.n } : { k: w.k };
+}
+function describeCode(code) {
+  const parsed = parseCell(code);
+  if (parsed.k === 'W') {
+    const w = wildById((state.wilds || state.wildPick)[parsed.i]);
+    return { text: w.short, cls: 'wild', title: 'Wild: ' + w.label };
+  }
+  if (parsed.k === 'Y') return { text: String(parsed.n), cls: parsed.n < 0 ? 'loss' : 'gain', title: parsed.n + ' yards' };
+  const map = {
+    NG: ['NO', 'ng', 'No gain'],
+    TD: ['TD', 'td', 'Touchdown'],
+    FUM: ['FUM', 'bad', 'Fumble'],
+    INT: ['INT', 'bad', 'Interception'],
+    HOLD: ['HOLD', 'bad', 'Holding, replay the down'],
+    FS: ['FS', 'bad', 'False start, replay the down'],
+    TO: ['TO', 'to', 'Timeout or turnover']
+  };
+  const m = map[parsed.k];
+  return { text: m[0], cls: m[1], title: m[2] };
+}
+
+function yardsToGoal() {
+  return state.offense === 0 ? 100 - state.ball : state.ball;
+}
+function roomBehind() {
+  return state.offense === 0 ? state.ball : 100 - state.ball;
+}
+function distanceToLine() {
+  return state.offense === 0 ? state.lineToGain - state.ball : state.ball - state.lineToGain;
+}
+function setSticks() {
+  const ytg = yardsToGoal();
+  const chunk = Math.min(10, ytg);
+  const dir = state.offense === 0 ? 1 : -1;
+  state.lineToGain = state.ball + chunk * dir;
+}
+function moveBallBy(yards) {
+  const dir = state.offense === 0 ? 1 : -1;
+  state.ball += yards * dir;
+}
+function spotName(abs) {
+  if (abs === 50) return '50';
+  const t = abs < 50 ? state.players[0] : state.players[1];
+  const yard = abs < 50 ? abs : 100 - abs;
+  return short(t) + ' ' + yard;
+}
+function spotPhrase(abs) {
+  if (abs === 50) return 'the 50';
+  return 'the ' + spotName(abs);
+}
+function downDistanceLabel() {
+  const ytg = yardsToGoal();
+  const dist = Math.max(0, distanceToLine());
+  const dn = ORD[state.down - 1] || (state.down + 'th');
+  const sticksOnGoal = state.offense === 0 ? state.lineToGain >= 100 : state.lineToGain <= 0;
+  return { dd: sticksOnGoal ? dn + ' & Goal' : dn + ' & ' + dist, ytg, dist };
+}
+function judgeYards(n) {
+  const need = yardsToGoal();
+  const room = roomBehind();
+  if (n > 0 && n > need) {
+    return { type: 'ng', text: 'The chart says +' + n + ', and the end zone is only ' + need + ' away. Too much is no gain. You need the exact yards, or a TD square.' };
+  }
+  if (n < 0 && Math.abs(n) >= room) {
+    return { type: 'ng', text: 'The chart says ' + n + ', which would run out the back of the end zone. No gain.' };
+  }
+  if (n > 0 && n === need) return { type: 'td', text: n + (n === 1 ? ' yard' : ' yards') + ', exactly on the number.' };
+  if (n === 0) return { type: 'ng', text: 'No gain.' };
+  return { type: 'gain', text: '' };
+}
+function penaltyLoss(maxLoss) {
+  const room = roomBehind();
+  if (room <= 1) return 0;
+  let loss = room < maxLoss ? Math.floor(room / 2) : maxLoss;
+  if (loss >= room) loss = room - 1;
+  return Math.max(0, loss);
+}
+function fgWindow(ytg) {
+  if (ytg > 55) return null;
+  if (ytg <= 34) return { need: 2, text: 'Good on 2–6' };
+  if (ytg <= 43) return { need: 3, text: 'Good on 3–6' };
+  if (ytg <= 46) return { need: 4, text: 'Good on 4–6' };
+  return { need: 5, text: 'Good on 5–6' };
+}
+function goalLineActive() {
+  return !!state && yardsToGoal() <= 5 && !(state.blitz && state.blitz.type === 'chart');
+}
+function chartMode() {
+  if (state.pending && state.pending.dice && state.pending.dice.mode) return state.pending.dice.mode;
+  if (goalLineActive()) return 'gl';
+  if (state.blitz && state.blitz.type === 'short') return 'safe';
+  if (state.blitz && state.blitz.type === 'chart') return 'big';
+  return state.diceMode === 'big' ? 'big' : 'safe';
+}
+function addLog(text) {
+  state.log.unshift(text);
+  if (state.log.length > 40) state.log.pop();
+}
+function makePlayer(team, person, allowed) {
+  return {
+    team, person: person.trim(), score: 0,
+    timeoutsLeft: 3, audiblesLeft: 5, blitzesLeft: 5, timeoutStreak: 0,
+    drivesUsed: 0, allowed
+  };
+}
+function fresh(t0, t1, n0, n1, allowed) {
+  return {
+    length: allowed,
+    players: [makePlayer(t0, n0, allowed), makePlayer(t1, n1, allowed)],
+    offense: 0, ball: 50, prevBall: 50, lineToGain: 60, down: 1,
+    phase: 'toss', ot: 0, log: [], banner: { title: 'Coin toss', text: 'High roll decides who chooses: take the opening kick or kick it away.', tone: 'neutral' },
+    dice: null, pending: null, busy: false, timer: null, flash: null,
+    audible: null, blitz: null, blitzMenu: null, audMenu: null, spent: false,
+    fourth: null, diceMode: 'big', wildPick: ['y15', 'td', 'fum'], wilds: null,
+    toss: null, tossWinner: null, openingReceiver: 0, kick: null, puntDice: 2
+  };
+}
+function clearCalls() {
+  state.audible = null;
+  state.blitz = null;
+  state.blitzMenu = null;
+  state.audMenu = null;
+  state.spent = false;
+  state.fourth = null;
+}
+function finishSnap() {
+  clearCalls();
+  state.phase = 'snap';
+  state.pending = null;
+}
+function startDrive(teamIndex, abs) {
+  const spot = Math.max(1, Math.min(99, Math.round(abs)));
+  state.offense = teamIndex;
+  state.prevBall = spot;
+  state.ball = spot;
+  state.down = 1;
+  state.players[teamIndex].drivesUsed += 1;
+  setSticks();
+  clearCalls();
+  state.players[teamIndex].timeoutStreak = 0;
+  state.phase = 'snap';
+  state.pending = null;
+  state.flash = null;
+}
+function endRegulation() {
+  if (state.players[0].score === state.players[1].score) {
+    startOT();
+    return;
+  }
+  state.phase = 'gameover';
+  const a = state.players[0], b = state.players[1];
+  const w = a.score > b.score ? a : b;
+  state.banner = {
+    title: short(w) + ' ' + winVerb(w),
+    text: short(a) + ' ' + a.score + ', ' + short(b) + ' ' + b.score + '.',
+    tone: 'score'
+  };
+  addLog('Final. ' + state.banner.text);
+}
+function startOT() {
+  state.ot += 1;
+  state.players.forEach((p) => {
+    p.allowed += 1;
+    p.timeoutsLeft += 1;
+    p.audiblesLeft += 1;
+    p.blitzesLeft += 1;
+    p.timeoutStreak = 0;
+  });
+  clearCalls();
+  const recv = state.ot % 2 === 1 ? state.openingReceiver : other(state.openingReceiver);
+  state.phase = 'ot';
+  state.banner = {
+    title: state.ot === 1 ? 'Overtime' : 'Overtime ' + state.ot,
+    text: 'Tied ' + state.players[0].score + '–' + state.players[1].score + '. Each team gets one more drive. ' + short(state.players[recv]) + ' will receive, and both teams get another timeout, audible, and blitz.',
+    tone: 'score'
+  };
+  addLog(state.banner.title + '. ' + short(state.players[recv]) + ' receive.');
+}
+function beginDrive(teamIndex, abs, banner) {
+  if (banner) state.banner = banner;
+  if (state.players[teamIndex].drivesUsed >= state.players[teamIndex].allowed) {
+    endRegulation();
+    render();
+    return;
+  }
+  startDrive(teamIndex, abs);
+  render();
+}
+function handoff(teamIndex, abs, why, title) {
+  addLog(why);
+  beginDrive(teamIndex, abs, { title: title || 'Change of possession', text: why, tone: 'neutral' });
+}
+
+function previewAfter(yards) {
+  const dir = state.offense === 0 ? 1 : -1;
+  const ball = state.ball + yards * dir;
+  const dist = state.offense === 0 ? state.lineToGain - ball : ball - state.lineToGain;
+  const place = 'Ball on ' + spotPhrase(ball) + '.';
+  if (dist <= 0) return place + ' First down.';
+  if (state.down === 4) return place + ' Short. Turnover on downs.';
+  const sticksOnGoal = state.offense === 0 ? state.lineToGain >= 100 : state.lineToGain <= 0;
+  const dd = sticksOnGoal ? ORD[state.down] + ' & Goal' : ORD[state.down] + ' & ' + dist;
+  return place + ' ' + dd + '.';
+}
+function previewNoGain() {
+  if (state.down === 4) return 'Turnover on downs at ' + spotPhrase(state.ball) + '.';
+  const sticksOnGoal = state.offense === 0 ? state.lineToGain >= 100 : state.lineToGain <= 0;
+  const dist = Math.max(0, distanceToLine());
+  const dd = sticksOnGoal ? ORD[state.down] + ' & Goal' : ORD[state.down] + ' & ' + dist;
+  return 'Ball stays. ' + dd + '.';
+}
+function cellWords(cell) {
+  if (cell.k === 'Y') return (cell.n > 0 ? '+' : '') + cell.n;
+  if (cell.k === 'NG') return 'no gain';
+  if (cell.k === 'TD') return 'touchdown';
+  if (cell.k === 'FUM') return 'fumble';
+  if (cell.k === 'INT') return 'interception';
+  if (cell.k === 'HOLD') return 'holding';
+  if (cell.k === 'FS') return 'false start';
+  if (cell.k === 'TO') return 'TO';
+  return 'play';
+}
+function pendingFromCell(cell, dice, crossed) {
+  const base = { team: state.offense, reroll: 'play', dice };
+  if (crossed) {
+    return Object.assign({}, base, {
+      kind: 'ng', tone: 'bad', title: 'Crossed out',
+      text: 'Defense wiped column ' + dice.col + '. ' + previewNoGain() + ' Underneath that square: ' + cellWords(cell) + '.'
+    });
+  }
+  if (cell.k === 'Y') {
+    const judged = judgeYards(cell.n);
+    if (judged.type === 'ng') return Object.assign({}, base, { kind: 'ng', tone: 'bad', title: 'No gain', text: judged.text + ' ' + previewNoGain() });
+    if (judged.type === 'td') return Object.assign({}, base, { kind: 'td', tone: 'score', title: 'Touchdown', text: judged.text + ' Six points.' });
+    const title = cell.n >= 0 ? cell.n + '-yard gain' : cell.n + ' yards';
+    return Object.assign({}, base, { kind: 'gain', yards: cell.n, tone: cell.n >= 0 ? 'good' : 'bad', title, text: previewAfter(cell.n) });
+  }
+  if (cell.k === 'NG') return Object.assign({}, base, { kind: 'ng', tone: 'bad', title: 'No gain', text: previewNoGain() });
+  if (cell.k === 'TD') return Object.assign({}, base, { kind: 'td', tone: 'score', title: 'Touchdown', text: 'The square says TD, from anywhere on the field. Six points.' });
+  if (cell.k === 'FUM' || cell.k === 'INT') {
+    const how = cell.k === 'FUM' ? 'Fumble' : 'Interception';
+    return Object.assign({}, base, { kind: 'to', how, tone: 'bad', title: how, text: how + ' at ' + spotPhrase(state.ball) + '. ' + short(defP()) + ' takes over.' });
+  }
+  if (cell.k === 'HOLD') {
+    const loss = penaltyLoss(10);
+    return Object.assign({}, base, { kind: 'hold', tone: 'bad', title: 'Holding', text: (loss ? 'Loss of ' + loss + ', same down.' : 'Ball stays, same down.') + ' Defense can take it, or wipe it and make the offense roll again.' });
+  }
+  if (cell.k === 'FS') {
+    const loss = penaltyLoss(5);
+    return Object.assign({}, base, { kind: 'fs', tone: 'bad', title: 'False start', text: (loss ? 'Loss of ' + loss + '.' : 'Ball stays.') + ' The down is replayed.' });
+  }
+  const left = offP().timeoutsLeft;
+  return Object.assign({}, base, {
+    kind: 'tosquare', tone: 'bad', title: 'TO square',
+    text: left > 0 ? 'Spend a timeout and roll this play again, or turn the ball over.' : 'No timeouts left on offense. This TO square is a turnover.'
+  });
+}
+
+function rollDiceValues() {
+  const forceChart = !!(state.blitz && state.blitz.type === 'chart');
+  if (yardsToGoal() <= 5 && !forceChart) {
+    const white = die();
+    return { mode: 'gl', white, greens: [], faces: [white], kinds: ['white'] };
+  }
+  const locked = !!state.audible;
+  const row = locked ? state.audible.row : die();
+  const mode = (state.blitz && state.blitz.type === 'short') ? 'safe' : (forceChart ? 'big' : (state.diceMode === 'big' ? 'big' : 'safe'));
+  const greens = mode === 'big' ? [die(), die()] : [die()];
+  return {
+    mode,
+    white: row,
+    greens,
+    locked,
+    col: greens.reduce((sum, n) => sum + n, 0),
+    faces: [row].concat(greens),
+    kinds: [locked ? 'lock' : 'white'].concat(greens.map(() => 'green'))
+  };
+}
+function consumeCalls() {
+  if (state.spent) return;
+  state.spent = true;
+  if (state.audible && state.audible.by === 'def') defP().audiblesLeft -= 1;
+  else if (state.audible && state.audible.by === 'off') offP().audiblesLeft -= 1;
+  if (state.blitz) defP().blitzesLeft -= 1;
+}
+function animateThen(faces, kinds, apply) {
+  state.busy = true;
+  state.dice = { faces, kinds, spin: true };
+  render();
+  clearTimeout(state.timer);
+  state.timer = setTimeout(() => {
+    state.busy = false;
+    if (state.dice) state.dice.spin = false;
+    state.dice = { faces, kinds, spin: false };
+    apply();
+    render();
+  }, 700);
+}
+function doRoll() {
+  if (state.busy) return;
+  if (state.phase !== 'snap' && state.phase !== 'pending') return;
+  if (state.down === 4 && state.fourth !== 'go' && !state.spent) return;
+  state.busy = true;
+  consumeCalls();
+  const dice = rollDiceValues();
+  const crossed = dice.mode !== 'gl' && state.blitz && state.blitz.type === 'cross' && state.blitz.col === dice.col;
+  let cell;
+  if (dice.mode === 'gl') {
+    cell = parseCell(GL[dice.white - 1]);
+    state.flash = { gl: dice.white - 1 };
+  } else {
+    cell = resolveCode(CHART[dice.white - 1][dice.col - 1]);
+    state.flash = { r: dice.white - 1, c: dice.col - 1 };
+  }
+  const pending = pendingFromCell(cell, dice, crossed);
+  animateThen(dice.faces, dice.kinds, () => {
+    state.pending = pending;
+    state.phase = 'pending';
+    state.banner = { title: pending.title, text: pending.text, tone: pending.tone };
+  });
+}
+function rollPunt(count) {
+  if (state.busy) return;
+  const n = count === 1 ? 1 : 2;
+  state.puntDice = n;
+  const faces = n === 2 ? [die(), die()] : [die()];
+  const sum = faces.reduce((total, face) => total + face, 0);
+  const result = PUNT[sum];
+  animateThen(faces, faces.map(() => 'green'), () => {
+    if (result === 'block') {
+      state.pending = { kind: 'block', sum, team: state.offense, reroll: 'punt', title: 'Blocked', text: 'The punt is blocked. ' + short(defP()) + ' takes over here.', tone: 'bad' };
+    } else {
+      const dir = state.offense === 0 ? 1 : -1;
+      const spot = state.ball + result * dir;
+      const tb = state.offense === 0 ? spot >= 100 : spot <= 0;
+      state.pending = {
+        kind: 'punt', dist: result, sum, tb, spot, team: state.offense, reroll: 'punt',
+        title: tb ? 'Touchback' : result + '-yard punt',
+        text: tb ? 'Through the end zone. Touchback, ball at the 20.' : 'Downed at ' + spotPhrase(Math.max(1, Math.min(99, spot))) + '.',
+        tone: 'neutral'
+      };
+    }
+    state.phase = 'pending';
+    state.banner = { title: state.pending.title, text: state.pending.text, tone: state.pending.tone };
+  });
+}
+function rollFg() {
+  if (state.busy) return;
+  const ytg = yardsToGoal();
+  const win = fgWindow(ytg);
+  if (!win) return;
+  const roll = die();
+  animateThen([roll], ['white'], () => {
+    const good = roll >= win.need;
+    state.pending = {
+      kind: 'fg', good, roll, ytg, team: state.offense, reroll: 'fg',
+      title: good ? 'Field goal is good' : 'No good',
+      text: 'From ' + ytg + ' yards out, white die ' + roll + '. ' + win.text + '.',
+      tone: good ? 'score' : 'bad'
+    };
+    state.phase = 'pending';
+    state.banner = { title: state.pending.title, text: state.pending.text, tone: state.pending.tone };
+  });
+}
+function rollTry(kind) {
+  if (state.busy) return;
+  const roll = die();
+  animateThen([roll], ['white'], () => {
+    const good = kind === 'xp' ? roll >= 2 : roll % 2 === 0;
+    state.pending = {
+      kind: 'try', try: kind, good, roll, team: state.offense, reroll: kind,
+      title: good ? (kind === 'xp' ? 'Extra point is good' : 'Two points') : 'No good',
+      text: 'White die ' + roll + '. ' + (kind === 'xp' ? 'Extra point is good on 2–6.' : 'Two-point try needs an even number.'),
+      tone: good ? 'score' : 'bad'
+    };
+    state.phase = 'pending';
+    state.banner = { title: state.pending.title, text: state.pending.text, tone: state.pending.tone };
+  });
+}
+function rollReturn() {
+  if (state.busy) return;
+  const n = state.kick.dice === 1 ? 1 : 2;
+  const greens = n === 2 ? [die(), die()] : [die()];
+  const sum = greens.reduce((total, face) => total + face, 0);
+  animateThen(greens, greens.map(() => 'green'), () => {
+    if (sum === 12) {
+      state.phase = 'kickoff';
+      state.banner = { title: 'Re-kick', text: 'A 12 sends the kickoff back. Roll the return again.', tone: 'neutral' };
+      return;
+    }
+    const own = RETURN_SPOT[sum];
+    const abs = state.kick.receiver === 0 ? own : 100 - own;
+    state.pending = {
+      kind: 'kick', sum, own, abs, team: state.kick.receiver, reroll: 'return',
+      title: 'Return to the ' + own,
+      text: short(state.players[state.kick.receiver]) + ' starts at their own ' + own + '.',
+      tone: 'neutral'
+    };
+    state.phase = 'pending';
+    state.banner = { title: state.pending.title, text: state.pending.text, tone: 'neutral' };
+  });
+}
+function rollOnside() {
+  if (state.busy) return;
+  const step = state.kick.step;
+  const roll = die();
+  const hit = step === 0 ? roll <= 3 : roll >= 5;
+  const need = step === 0 ? 'White die needs 1, 2, or 3.' : 'Green die needs 5 or 6.';
+  animateThen([roll], [step === 0 ? 'white' : 'green'], () => {
+    state.pending = {
+      kind: 'onside', hit, roll, step, team: state.kick.kicker, reroll: 'onside',
+      title: hit ? 'Onside roll hits' : 'Onside fails',
+      text: 'Rolled ' + roll + '. ' + need + (hit ? ' Lock it in to continue.' : ' ' + short(state.players[state.kick.receiver]) + ' would start at the 50.'),
+      tone: hit ? 'good' : 'bad'
+    };
+    state.phase = 'pending';
+    state.banner = { title: state.pending.title, text: state.pending.text, tone: state.pending.tone };
+  });
+}
+function rollToss() {
+  if (state.busy) return;
+  const faces = [die(), die()];
+  animateThen(faces, ['white', 'white'], () => {
+    state.toss = faces;
+    if (faces[0] === faces[1]) {
+      state.banner = { title: 'Tie toss', text: faces[0] + ' and ' + faces[1] + '. Roll again.', tone: 'neutral' };
+      state.phase = 'toss';
+      return;
+    }
+    state.tossWinner = faces[0] > faces[1] ? 0 : 1;
+    state.phase = 'choose';
+    state.banner = {
+      title: short(state.players[state.tossWinner]) + ' won the toss',
+      text: state.players[0].team.abbr + ' rolled ' + faces[0] + ', ' + state.players[1].team.abbr + ' rolled ' + faces[1] + '. Choose.',
+      tone: 'good'
+    };
+  });
+}
+
+function applyGain(yards) {
+  const judged = judgeYards(yards);
+  if (judged.type === 'ng') { applyNoGain(); return; }
+  if (judged.type === 'td') { applyTd(judged.text); return; }
+  moveBallBy(yards);
+  const tag = (yards > 0 ? '+' : '') + yards;
+  if (distanceToLine() <= 0) {
+    state.down = 1;
+    setSticks();
+    const msg = tag + '. First down at ' + spotPhrase(state.ball) + '.';
+    addLog(short(offP()) + ' ' + msg);
+    state.banner = { title: 'First down', text: msg, tone: 'good' };
+    finishSnap();
+    render();
+    return;
+  }
+  if (state.down >= 4) {
+    const msg = tag + ' to ' + spotPhrase(state.ball) + ', short of the sticks.';
+    handoff(other(state.offense), state.ball, short(offP()) + ' ' + msg + ' ' + short(defP()) + ' takes over.', 'Turnover on downs');
+    return;
+  }
+  state.down += 1;
+  const dd = downDistanceLabel();
+  const msg = tag + ' to ' + spotPhrase(state.ball) + '. ' + dd.dd + '.';
+  addLog(short(offP()) + ' ' + msg);
+  state.banner = { title: yards >= 0 ? 'Gain' : 'Loss', text: msg, tone: yards >= 0 ? 'good' : 'bad' };
+  finishSnap();
+  render();
+}
+function applyNoGain() {
+  if (state.down >= 4) {
+    handoff(other(state.offense), state.ball, 'No gain on 4th down. ' + short(defP()) + ' takes over at ' + spotPhrase(state.ball) + '.', 'Turnover on downs');
+    return;
+  }
+  state.down += 1;
+  const dd = downDistanceLabel();
+  addLog(short(offP()) + ' no gain. ' + dd.dd + '.');
+  state.banner = { title: 'No gain', text: dd.dd + ' at ' + spotPhrase(state.ball) + '.', tone: 'bad' };
+  finishSnap();
+  render();
+}
+function applyTd(text) {
+  const i = state.offense;
+  state.players[i].score += 6;
+  addLog('TOUCHDOWN ' + short(state.players[i]) + '. ' + text);
+  state.players[i].timeoutStreak = 0;
+  clearCalls();
+  state.phase = 'extra';
+  state.pending = null;
+  state.banner = { title: 'Touchdown', text: text + ' ' + short(state.players[i]) + ' has ' + state.players[i].score + '. Kick the extra point or go for two.', tone: 'score' };
+  render();
+}
+function applyTurnover(how) {
+  handoff(other(state.offense), state.ball, how + ' at ' + spotPhrase(state.ball) + '. ' + short(defP()) + ' takes over.', how);
+}
+function applyPenalty(maxLoss, name) {
+  const loss = penaltyLoss(maxLoss);
+  if (loss > 0) moveBallBy(-loss);
+  const dd = downDistanceLabel();
+  const msg = name + '. ' + (loss ? 'Loss of ' + loss + '. ' : 'No yards. ') + 'Same down, ' + dd.dd + ' at ' + spotPhrase(state.ball) + '.';
+  addLog(short(offP()) + ' ' + msg);
+  state.banner = { title: name, text: msg, tone: 'bad' };
+  finishSnap();
+  render();
+}
+function applyTry(p) {
+  if (p.good) state.players[state.offense].score += p.try === 'xp' ? 1 : 2;
+  addLog((p.good ? (p.try === 'xp' ? 'Extra point good.' : 'Two-point conversion.') : 'Try no good.') + ' Score ' + state.players[0].score + '–' + state.players[1].score + '.');
+  beginKickoff(other(state.offense));
+}
+function applyFg(p) {
+  if (p.good) {
+    state.players[state.offense].score += 3;
+    addLog('Field goal good from ' + p.ytg + '.');
+    beginKickoff(other(state.offense));
+    return;
+  }
+  handoff(other(state.offense), state.ball, 'Field goal missed from ' + p.ytg + '. ' + short(defP()) + ' takes over at the spot of the kick.', 'No good');
+}
+function applyPunt(p) {
+  const recv = other(state.offense);
+  if (p.kind === 'block') {
+    handoff(recv, state.ball, 'Punt blocked. ' + short(state.players[recv]) + ' takes over at ' + spotPhrase(state.ball) + '.', 'Blocked punt');
+    return;
+  }
+  if (p.tb) {
+    const spot = recv === 0 ? 20 : 80;
+    handoff(recv, spot, p.dist + '-yard punt into the end zone. Touchback. ' + short(state.players[recv]) + ' at their 20.', 'Touchback');
+    return;
+  }
+  handoff(recv, p.spot, p.dist + '-yard punt. ' + short(state.players[recv]) + ' at ' + spotPhrase(p.spot) + '.', 'Punt');
+}
+function applyKick(p) {
+  addLog(short(state.players[state.kick.receiver]) + ' return, ball at their ' + p.own + '.');
+  beginDrive(state.kick.receiver, p.abs, { title: 'Kick return', text: short(state.players[state.kick.receiver]) + ' starts at their own ' + p.own + '.', tone: 'neutral' });
+}
+function applyOnside(p) {
+  if (!p.hit) {
+    addLog('Onside kick fails.');
+    beginDrive(state.kick.receiver, 50, { title: 'Onside fails', text: short(state.players[state.kick.receiver]) + ' takes over at the 50.', tone: 'bad' });
+    return;
+  }
+  state.kick.step += 1;
+  if (state.kick.step >= 3) {
+    addLog('Onside kick recovered.');
+    beginDrive(state.kick.kicker, 50, { title: 'Onside recovered', text: short(state.players[state.kick.kicker]) + ' starts at the 50.', tone: 'score' });
+    return;
+  }
+  state.phase = 'kickoff';
+  state.pending = null;
+  state.banner = { title: 'Onside is alive', text: (state.kick.step) + ' of 3 rolls hit. Keep going.', tone: 'good' };
+  render();
+}
+function lockIn() {
+  if (state.busy || !state.pending) return;
+  const p = state.pending;
+  state.players[p.team].timeoutStreak = 0;
+  state.pending = null;
+  if (p.kind === 'gain') applyGain(p.yards);
+  else if (p.kind === 'ng') applyNoGain();
+  else if (p.kind === 'td') applyTd(p.text);
+  else if (p.kind === 'to') applyTurnover(p.how);
+  else if (p.kind === 'hold') applyPenalty(10, 'Holding');
+  else if (p.kind === 'fs') applyPenalty(5, 'False start');
+  else if (p.kind === 'tosquare') applyTurnover('TO square');
+  else if (p.kind === 'try') applyTry(p);
+  else if (p.kind === 'fg') applyFg(p);
+  else if (p.kind === 'punt' || p.kind === 'block') applyPunt(p);
+  else if (p.kind === 'kick') applyKick(p);
+  else if (p.kind === 'onside') applyOnside(p);
+  else render();
+}
+function callTimeout() {
+  if (state.busy || !state.pending) return;
+  const ti = state.pending.team;
+  const p = state.players[ti];
+  if (p.timeoutsLeft <= 0) return;
+  const reroll = state.pending.reroll;
+  if (p.timeoutStreak >= 1) {
+    p.timeoutsLeft -= 1;
+    p.timeoutStreak = 0;
+    state.pending = null;
+    const spot = state.ball > 0 && state.ball < 100 ? state.ball : 50;
+    addLog(short(p) + ' called a second timeout in a row. Turnover.');
+    beginDrive(other(ti), spot, { title: 'Back-to-back timeouts', text: 'The second timeout in a row is a turnover. ' + short(state.players[other(ti)]) + ' gets the ball.', tone: 'bad' });
+    return;
+  }
+  p.timeoutsLeft -= 1;
+  p.timeoutStreak = 1;
+  addLog(short(p) + ' timeout.');
+  state.pending = null;
+  state.banner = { title: 'Timeout', text: short(p) + ' is rolling that one again.', tone: 'neutral' };
+  if (reroll === 'play') doRoll();
+  else if (reroll === 'punt') rollPunt(state.puntDice);
+  else if (reroll === 'fg') rollFg();
+  else if (reroll === 'xp' || reroll === 'two') rollTry(reroll === 'xp' ? 'xp' : 'two');
+  else if (reroll === 'return') rollReturn();
+  else if (reroll === 'onside') rollOnside();
+}
+function defenseReroll() {
+  if (state.busy) return;
+  state.pending = null;
+  state.banner = { title: 'Holding wiped', text: 'Defense wants to see another roll. The penalty is off.', tone: 'neutral' };
+  addLog(short(defP()) + ' declined holding and forced another roll.');
+  doRoll();
+}
+function beginKickoff(receiver) {
+  const kicker = other(receiver);
+  const allowReceive = state.players[receiver].drivesUsed < state.players[receiver].allowed;
+  const allowOnside = state.players[kicker].drivesUsed < state.players[kicker].allowed;
+  if (!allowReceive && !allowOnside) {
+    endRegulation();
+    render();
+    return;
+  }
+  state.kick = { receiver, kicker, style: allowReceive ? null : 'onside', dice: 2, ret: null, step: 0 };
+  state.kick.allowReceive = allowReceive;
+  state.kick.allowOnside = allowOnside;
+  state.phase = 'kickoff';
+  state.pending = null;
+  state.banner = {
+    title: 'Kickoff',
+    text: short(state.players[kicker]) + ' kicks to ' + short(state.players[receiver]) + '.',
+    tone: 'neutral'
+  };
+  render();
+}
+function fairCatch() {
+  const r = state.kick.receiver;
+  addLog(short(state.players[r]) + ' fair catch at the 25.');
+  beginDrive(r, r === 0 ? 25 : 75, { title: 'Fair catch', text: short(state.players[r]) + ' starts at their own 25.', tone: 'neutral' });
+}
+
+function timeoutButton(teamIndex) {
+  const p = state.players[teamIndex];
+  if (!p || p.timeoutsLeft <= 0) return '';
+  const label = p.timeoutStreak >= 1
+    ? 'Second timeout in a row turns it over (' + p.timeoutsLeft + ' left)'
+    : 'Timeout — roll again (' + p.timeoutsLeft + ' left)';
+  return '<button type="button" class="timeout" data-act="timeout"' + (state.busy ? ' disabled' : '') + '>' + esc(label) + '</button>';
+}
+function diceFacesHTML() {
+  if (!state.dice) return '';
+  return '<div class="dice">' + state.dice.faces.map((n, i) => {
+    const k = state.dice.kinds[i];
+    const name = k === 'green' ? 'GREEN' : (k === 'lock' ? 'ROW' : 'WHITE');
+    return '<div class="die ' + k + (state.dice.spin ? ' spin' : '') + '"><b>' + n + '</b><em>' + name + '</em></div>';
+  }).join('') + '</div>';
+}
+function diceSplit() {
+  const greens = [];
+  const whites = [];
+  let row = null;
+  let colWhite = null;
+  state.dice.faces.forEach((n, i) => {
+    const k = state.dice.kinds[i];
+    if (k === 'green') greens.push(n);
+    else if (k === 'col') colWhite = n;
+    else {
+      row = n;
+      whites.push(n);
+    }
+  });
+  if (colWhite != null) whites.push(colWhite);
+  const greenSum = greens.reduce((a, b) => a + b, 0);
+  return {
+    white: row != null ? row : (whites[0] != null ? whites[0] : null),
+    whites: colWhite == null ? whites : [row].concat([colWhite]).filter((n) => n != null),
+    colWhite,
+    greens,
+    sum: colWhite == null ? greenSum : colWhite + greenSum
+  };
+}
+function chartDiceHTML() {
+  if (!state.dice) {
+    return '<div class="chart-dice"><p class="readout">One white die picks the row. One green die is column 1–6. Both green dice add up to column 2–12.</p></div>';
+  }
+  const faces = diceFacesHTML();
+  if (state.dice.spin) return '<div class="chart-dice">' + faces + '<p class="readout">Rolling…</p></div>';
+  const d = diceSplit();
+  let line = '';
+  if (state.flash && state.flash.gl != null) {
+    line = 'White <b>' + d.white + '</b> is goal-line row <b>' + d.white + '</b>.';
+  } else if (state.flash && d.white != null && d.greens.length > 1) {
+    line = 'White <b>' + d.white + '</b> is row <b>' + d.white + '</b>. Green <b>' + d.greens.join('</b> + <b>') + '</b> = <b>' + d.sum + '</b>, column <b>' + d.sum + '</b>.';
+  } else if (state.flash && d.white != null && d.greens.length === 1) {
+    line = 'White <b>' + d.white + '</b> is row <b>' + d.white + '</b>. Green <b>' + d.greens[0] + '</b> is column <b>' + d.greens[0] + '</b>.';
+  } else if (d.whites.length > 1 && !d.greens.length) {
+    line = 'White <b>' + d.whites.join('</b> and <b>') + '</b>. Toss, not a chart square.';
+  } else if (d.white != null && d.greens.length) {
+    line = 'White <b>' + d.white + '</b>. Green <b>' + d.sum + '</b>.';
+  } else if (d.greens.length) {
+    const greenText = d.greens.length > 1 ? d.greens.join(' + ') + ' = <b>' + d.sum + '</b>' : '<b>' + d.sum + '</b>';
+    const purpose = state.pending && state.pending.reroll === 'punt' ? 'Punt' : 'Kick';
+    line = 'Green ' + greenText + '. ' + purpose + ', not a chart square.';
+  } else if (d.white != null) {
+    line = 'White <b>' + d.white + '</b>.';
+  }
+  return '<div class="chart-dice">' + faces + '<p class="readout">' + line + '</p></div>';
+}
+function chartHTML() {
+  const mode = chartMode();
+  const cross = state.blitz && state.blitz.type === 'cross' ? state.blitz.col : 0;
+  const rowLock = state.audible ? state.audible.row - 1 : -1;
+  const rowHit = state.flash ? (state.flash.gl != null ? state.flash.gl : state.flash.r) : -1;
+  const colHit = state.flash && state.flash.gl == null ? state.flash.c : -1;
+  const glHit = !!(state.flash && state.flash.gl != null);
+  let html = '<section class="board chart-board"><h2>DICE CHART</h2>' + chartDiceHTML() + '<div class="chart-wrap"><div class="chart">';
+  html += '<div></div><div class="h' + (glHit ? ' on' : '') + '">GL</div>';
+  for (let c = 1; c <= 12; c++) html += '<div class="h' + (cross === c ? ' x' : '') + (colHit === c - 1 ? ' on' : '') + '">' + c + (cross === c ? ' ✕' : '') + '</div>';
+  for (let r = 0; r < 6; r++) {
+    html += '<div class="h' + (rowLock === r ? ' lock' : '') + (rowHit === r ? ' on' : '') + '">' + (r + 1) + '</div>';
+    const gl = describeCode(GL[r]);
+    const glHot = state.flash && state.flash.gl === r;
+    html += '<div class="cell ' + gl.cls + (mode === 'gl' ? '' : ' dim') + (glHot ? ' hot' : '') + (rowHit === r && !glHot ? ' lane' : '') + '" title="' + esc(gl.title) + '">' + esc(gl.text) + '</div>';
+    for (let c = 0; c < 12; c++) {
+      const d = describeCode(CHART[r][c]);
+      const hot = state.flash && state.flash.gl == null && state.flash.r === r && state.flash.c === c;
+      const lane = !hot && (rowHit === r || colHit === c);
+      let dim = false;
+      if (mode === 'gl') dim = true;
+      else if (mode === 'safe' && c >= 6) dim = true;
+      else if (mode !== 'safe' && c === 0) dim = true;
+      html += '<div class="cell ' + d.cls + (dim ? ' dim' : '') + (hot ? ' hot' : '') + (lane ? ' lane' : '') + (rowLock === r ? ' glhot' : '') + '" title="' + esc(d.title) + '">' + esc(d.text) + '</div>';
+    }
+  }
+  html += '</div><div class="legend"><span>White die picks the row. Green dice pick the column.</span><span>NO is no gain.</span><span>TD scores from anywhere.</span><span>TO is timeout or turnover.</span></div></div></section>';
+  return html;
+}
+function yardNum(abs) {
+  if (abs <= 0 || abs >= 100) return 'GL';
+  if (abs === 50) return '50';
+  return String(abs < 50 ? abs : 100 - abs);
+}
+function possLeft(index) {
+  const p = state.players[index];
+  const live = state.offense === index && (state.phase === 'snap' || state.phase === 'pending' || state.phase === 'extra');
+  const used = p.drivesUsed - (live ? 1 : 0);
+  return Math.max(0, p.allowed - Math.max(0, used));
+}
+function slateStats(index) {
+  const live = state.offense === index && (state.phase === 'snap' || state.phase === 'pending');
+  if (!live) return { down: '', toGo: '', toLine: '' };
+  const dd = downDistanceLabel();
+  const sticksOnGoal = state.offense === 0 ? state.lineToGain >= 100 : state.lineToGain <= 0;
+  return {
+    down: String(state.down),
+    toGo: String(sticksOnGoal ? dd.ytg : dd.dist),
+    toLine: sticksOnGoal ? 'GL' : yardNum(state.lineToGain)
+  };
+}
+function pips(total, left) {
+  const used = Math.max(0, total - left);
+  let html = '';
+  for (let i = 0; i < total; i++) html += '<i class="' + (i < used ? 'used' : '') + '"></i>';
+  return html;
+}
+function slateHTML(index, sideName) {
+  const p = state.players[index];
+  const stats = slateStats(index);
+  const teamLine = p.person ? p.person + ' · ' + short(p) : short(p);
+  return '<div class="slate ' + (index === 0 ? 'left' : 'right') + '" style="border-top: 5px solid ' + p.team.color + '">' +
+    '<div class="slate-grid">' +
+    '<div><em>' + sideName + '</em><small>' + esc(teamLine) + '</small><b>' + p.score + '</b></div>' +
+    '<div><em>DOWN</em><b>' + stats.down + '</b></div>' +
+    '<div><em>TO GO</em><b>' + stats.toGo + '</b></div>' +
+    '<div><em>TO LINE</em><b>' + stats.toLine + '</b></div>' +
+    '<div><em>POSS</em><b>' + possLeft(index) + '</b></div>' +
+    '</div>' +
+    '<div class="track"><span>AUDIBLE</span><span class="pips">' + pips(5, p.audiblesLeft) + '</span></div>' +
+    '<div class="track"><span>BLITZ</span><span class="pips">' + pips(5, p.blitzesLeft) + '</span></div>' +
+    '</div>';
+}
+function fieldHTML() {
+  const from = state.prevBall == null ? state.ball : state.prevBall;
+  const marks = [10, 20, 30, 40, 50, 40, 30, 20, 10];
+  const nums = marks.map((n, i) => '<span class="ynum" style="left:' + ((i + 1) * 10) + '%">' + n + '</span>').join('');
+  const lines = marks.map((n, i) => '<div class="yl" style="left:' + ((i + 1) * 10) + '%"></div>').join('');
+  const ballPct = state.ball;
+  const linePct = Math.max(0, Math.min(100, state.lineToGain));
+  const showSticks = state.phase === 'snap' || state.phase === 'pending' || state.phase === 'extra';
+  return '<div class="board-scroll"><section class="board field-board"><div class="field" aria-label="Ball on ' + esc(spotPhrase(state.ball)) + '">' +
+    '<div class="endzone left"><span>TOUCHDOWN</span></div>' +
+    '<div class="turf">' + lines + nums +
+    slateHTML(0, 'VISITOR') + slateHTML(1, 'HOME') +
+    (showSticks ? '<div class="triangle" style="left:' + linePct + '%"></div>' : '') +
+    '<div class="marker" style="--from:' + from + ';--to:' + state.ball + ';left:' + ballPct + '%"><i class="' + (state.offense === 0 ? 'right' : 'left') + '"></i></div>' +
+    '</div>' +
+    '<div class="endzone right"><span>TOUCHDOWN</span></div>' +
+    '</div></section></div>';
+}
+function bugHTML(p, side) {
+  const who = p.person ? '<span class="who">' + esc(p.person) + '</span>' : '';
+  return '<div class="bug ' + side + '" style="background:' + p.team.color + ';color:' + ink(p.team.color) + '">' +
+    who + '<span class="team">' + esc(fullName(p.team)) + '</span>' +
+    '<span class="scores">' + p.score + '</span>' +
+    '<span class="meta">Drives ' + p.drivesUsed + '/' + p.allowed + ' · TO ' + p.timeoutsLeft + ' · Aud ' + p.audiblesLeft + ' · Blitz ' + p.blitzesLeft + '</span></div>';
+}
+function situationHTML() {
+  if (state.phase === 'toss' || state.phase === 'choose') return '<b>Coin toss</b><span>High roll chooses</span>';
+  if (state.phase === 'wilds') return '<b>Wild cards</b><span>Fill three squares</span>';
+  if (state.phase === 'ot') return '<b>OT ' + state.ot + '</b><span>Tied ' + state.players[0].score + '–' + state.players[1].score + '</span>';
+  if (state.phase === 'kickoff') return '<b>Kickoff</b><span>' + esc(short(state.players[state.kick.kicker])) + ' kicking</span>';
+  if (state.phase === 'extra') return '<b>Try</b><span>After the touchdown</span>';
+  if (state.phase === 'gameover') return '<b>Final</b><span>' + state.players[0].score + '–' + state.players[1].score + '</span>';
+  const dd = downDistanceLabel();
+  return '<b>' + esc(dd.dd) + '</b><span>' + esc(spotPhrase(state.ball)) + ' · ' + dd.ytg + ' to score' + (state.ot ? ' · OT' : '') + '</span>';
+}
+function bannerHTML() {
+  const b = state.banner;
+  if (!b) return '';
+  return '<div class="banner ' + (b.tone || '') + '"><h3>' + esc(b.title) + '</h3><p>' + esc(b.text) + '</p></div>';
+}
+function resources(p) {
+  return p.timeoutsLeft + ' timeouts · ' + p.audiblesLeft + ' audibles · ' + p.blitzesLeft + ' blitzes';
+}
+function actionHTML() {
+  if (state.phase === 'toss') {
+    return '<div class="card"><h3>Roll the toss</h3><p>Each team rolls one die. High side chooses.</p><button type="button" class="gold" data-act="toss"' + (state.busy ? ' disabled' : '') + '>Roll</button></div>';
+  }
+  if (state.phase === 'choose') {
+    const w = state.players[state.tossWinner];
+    return '<div class="card" style="--c:' + w.team.color + '"><h3>' + esc(short(w)) + ', your call</h3><div class="row"><button type="button" class="gold" data-act="receive">We will take the ball</button><button type="button" class="ghost" data-act="kick">We will kick</button></div></div>';
+  }
+  if (state.phase === 'wilds') {
+    const starter = state.players[state.openingReceiver];
+    const opts = WILDS.map((w) => '<option value="' + w.id + '">' + esc(w.label) + '</option>').join('');
+    const selects = WILD_CELLS.map((pos, i) => {
+      const id = state.wildPick[i];
+      const options = WILDS.map((w) => '<option value="' + w.id + '"' + (w.id === id ? ' selected' : '') + '>' + esc(w.label) + '</option>').join('');
+      return '<label>Row ' + pos[0] + ', column ' + pos[1] + '<br><select data-wild="' + i + '">' + options + '</select></label>';
+    }).join('');
+    return '<div class="card" style="--c:' + starter.team.color + '"><h3>' + esc(short(starter)) + ' fills the wild squares</h3><p>These three chart squares stay for the whole game, both ways.</p><div class="stack">' + selects + '<button type="button" class="gold" data-act="lock-wilds">Lock the chart</button></div></div>';
+  }
+  if (state.phase === 'ot') {
+    return '<div class="card"><h3>Overtime kickoff</h3><p>' + esc(state.banner.text) + '</p><button type="button" class="gold" data-act="ot-kick">Kick it off</button></div>';
+  }
+  if (state.phase === 'gameover') {
+    const a = state.players[0], b = state.players[1];
+    return '<div class="final"><div class="scores">' + a.score + ' <span style="color:var(--muted)">–</span> ' + b.score + '</div><p>' + esc(state.banner.title) + '</p><div class="row" style="justify-content:center"><button type="button" class="gold" data-act="rematch">Rematch</button><button type="button" class="ghost" data-act="new">New teams</button></div></div>';
+  }
+  if (state.phase === 'kickoff') {
+    const k = state.kick;
+    const parts = ['<div class="card" style="--c:' + state.players[k.kicker].team.color + '"><h3>' + esc(short(state.players[k.kicker])) + ' kicking</h3>'];
+    if (!k.style) {
+      parts.push('<div class="row">');
+      if (k.allowReceive) parts.push('<button type="button" class="gold" data-act="kick-normal">Normal kick</button>');
+      if (k.allowOnside) parts.push('<button type="button" class="ghost" data-act="kick-onside">Onside kick</button>');
+      parts.push('</div><p>Onside: white 1–3, then green 5–6, then green 5–6. Make all three and you start at the 50. Miss one and they start at the 50.</p>');
+    } else if (k.style === 'onside') {
+      const labels = ['Roll the white die. You need 1, 2, or 3.', 'Roll a green die. You need 5 or 6.', 'Roll the last green die. You need 5 or 6.'];
+      parts.push('<p>' + labels[k.step] + '</p><button type="button" class="gold" data-act="onside-roll"' + (state.busy ? ' disabled' : '') + '>Roll</button>');
+    } else if (!k.ret) {
+      parts.push('<p>' + esc(short(state.players[k.receiver])) + ', fair catch at your 25 or return it?</p><div class="row"><button type="button" class="gold" data-act="fair">Fair catch</button><button type="button" class="ghost" data-act="return">Return</button></div>');
+    } else {
+      parts.push('<p>One green die stays short. Both green dice can reach the far spots, or come up 12 and re-kick.</p>');
+      parts.push('<div class="row"><button type="button" class="' + (k.dice === 1 ? 'gold' : 'ghost') + '" data-act="ret-dice" data-n="1">1 green</button><button type="button" class="' + (k.dice === 2 ? 'gold' : 'ghost') + '" data-act="ret-dice" data-n="2">2 green</button><button type="button" class="good" data-act="ret-roll"' + (state.busy ? ' disabled' : '') + '>Boot it</button></div>');
+      parts.push('<ul class="mini">' + Object.keys(RETURN_SPOT).map((n) => '<li><b>' + n + '</b> own ' + RETURN_SPOT[n] + '</li>').join('') + '<li><b>12</b> re-kick</li></ul>');
+    }
+    parts.push('</div>');
+    return parts.join('');
+  }
+  if (state.phase === 'extra') {
+    return '<div class="card" style="--c:' + offP().team.color + '"><h3>' + esc(short(offP())) + ', the try</h3><div class="row"><button type="button" class="gold" data-act="xp"' + (state.busy ? ' disabled' : '') + '>Extra point · good on 2–6</button><button type="button" class="ghost" data-act="two"' + (state.busy ? ' disabled' : '') + '>Go for two · even roll</button></div></div>';
+  }
+  if (state.phase === 'pending') {
+    const p = state.pending;
+    if (!p) return '<div class="card"><h3>Rolling again</h3><p>The timeout is in. New dice are coming.</p></div>';
+    let buttons = '';
+    if (p.kind === 'tosquare') {
+      if (offP().timeoutsLeft > 0) buttons += timeoutButton(p.team);
+      buttons += '<button type="button" class="danger" data-act="give-up">Turn the ball over</button>';
+    } else if (p.kind === 'hold') {
+      buttons += '<button type="button" class="danger" data-act="lock">Take the holding</button>';
+      buttons += '<button type="button" class="ghost" data-act="reroll-hold">Defense: make them roll again</button>';
+      buttons += timeoutButton(p.team);
+    } else {
+      buttons += '<button type="button" class="gold" data-act="lock"' + (state.busy ? ' disabled' : '') + '>Lock it in</button>';
+      buttons += timeoutButton(p.team);
+    }
+    return '<div class="card"><h3>The roll is in</h3><div class="stack">' + buttons + '</div></div>';
+  }
+
+  const off = offP();
+  const def = defP();
+  const gl = goalLineActive();
+  const mode = chartMode();
+  const armed = !!(state.audible || state.blitz);
+  let defense = '<div class="card" style="--c:' + def.team.color + '"><h3>' + esc(short(def)) + ' on defense</h3><p>' + resources(def) + '</p>';
+  if (state.audible && state.audible.by === 'def') {
+    defense += '<p>Audible locked on row ' + state.audible.row + '.</p><button type="button" class="ghost" data-act="aud-clear">Clear audible</button>';
+  } else if (!state.audible && def.audiblesLeft > 0 && !gl) {
+    defense += '<button type="button" class="ghost" data-act="aud-open" data-by="def">Call an audible</button>';
+  } else if (gl) {
+    defense += '<p>Audibles open if you force them onto the full chart.</p>';
+  }
+  if (state.audMenu === 'def') {
+    defense += '<div class="row">' + [1, 2, 3, 4, 5, 6].map((n) => '<button type="button" data-act="aud-set" data-by="def" data-row="' + n + '">Row ' + n + '</button>').join('') + '</div>';
+  }
+  if (state.blitz && state.blitz.type === 'short') defense += '<p>Blitz: they have to use the short chart, one green die.</p><button type="button" class="ghost" data-act="blitz-clear">Clear blitz</button>';
+  else if (state.blitz && state.blitz.type === 'chart') defense += '<p>Blitz: they have to use the full chart, both green dice. Too many yards is no gain.</p><button type="button" class="ghost" data-act="blitz-clear">Clear blitz</button>';
+  else if (state.blitz && state.blitz.type === 'cross') defense += '<p>Column ' + state.blitz.col + ' is crossed out.</p><button type="button" class="ghost" data-act="blitz-clear">Clear blitz</button>';
+  else if (def.blitzesLeft > 0) defense += '<button type="button" class="ghost" data-act="blitz-open">Call a blitz</button>';
+  if (state.blitzMenu && !state.blitz) {
+    if (yardsToGoal() <= 5) defense += '<button type="button" class="danger" data-act="blitz-chart">Force the full chart</button>';
+    else {
+      defense += '<div class="stack"><button type="button" data-act="blitz-short">Force the short chart</button><button type="button" data-act="blitz-menu-cross">Cross out a column</button></div>';
+      if (state.blitzMenu === 'cross') {
+        const cols = mode === 'big' ? [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [1, 2, 3, 4, 5, 6];
+        defense += '<div class="row">' + cols.map((c) => '<button type="button" data-act="blitz-cross" data-col="' + c + '">' + c + '</button>').join('') + '</div>';
+      }
+    }
+  }
+  defense += '</div>';
+
+  let offense = '<div class="card" style="--c:' + off.team.color + '"><h3>' + esc(short(off)) + ' on offense</h3><p>' + resources(off) + '</p>';
+  if (gl && !(state.blitz && state.blitz.type === 'chart')) {
+    offense += '<p>Inside the 5. One white die on the GL strip. Three of those squares are touchdowns.</p>';
+  } else {
+    const forced = !!(state.blitz && (state.blitz.type === 'short' || state.blitz.type === 'chart'));
+    offense += '<div class="row">';
+    offense += '<button type="button" class="' + (mode !== 'big' ? 'gold' : 'ghost') + '" data-act="mode" data-mode="safe"' + (forced ? ' disabled' : '') + '>Short · 1 green die</button>';
+    offense += '<button type="button" class="' + (mode === 'big' ? 'gold' : 'ghost') + '" data-act="mode" data-mode="big"' + (forced ? ' disabled' : '') + '>Full chart · 2 green dice</button>';
+    offense += '</div>';
+  }
+  if (!(state.audible && state.audible.by === 'def')) {
+    if (state.audible && state.audible.by === 'off') offense += '<p>Your audible locked row ' + state.audible.row + '.</p><button type="button" class="ghost" data-act="aud-clear">Clear audible</button>';
+    else if (off.audiblesLeft > 0 && !gl) offense += '<button type="button" class="ghost" data-act="aud-open" data-by="off">Call an audible</button>';
+    if (state.audMenu === 'off') offense += '<div class="row">' + [1, 2, 3, 4, 5, 6].map((n) => '<button type="button" data-act="aud-set" data-by="off" data-row="' + n + '">Row ' + n + '</button>').join('') + '</div>';
+  } else offense += '<p>Defense already locked the row.</p>';
+
+  if (state.down === 4) {
+    const fg = fgWindow(yardsToGoal());
+    offense += '<p>4th down. ' + (armed ? 'Clear the audible or blitz before you punt or kick.' : 'Go, punt, or kick.') + '</p><div class="stack">';
+    offense += '<button type="button" class="good" data-act="go"' + (state.busy ? ' disabled' : '') + '>Go for it</button>';
+    offense += '<button type="button" data-act="punt-open"' + (armed ? ' disabled' : '') + '>Punt</button>';
+    offense += '<button type="button" data-act="fg"' + (!fg || armed || state.busy ? ' disabled' : '') + '>' + (fg ? 'Field goal · ' + yardsToGoal() + ' yards · ' + fg.text : 'Too far to kick') + '</button>';
+    offense += '</div>';
+    if (state.fourth === 'punt') {
+      offense += '<p>One green die stays short. Both green dice can boom it, or come up 12 and get blocked. Into the end zone is a touchback.</p>';
+      offense += '<div class="row"><button type="button" class="gold" data-act="punt" data-n="1">Punt on 1 green</button><button type="button" class="gold" data-act="punt" data-n="2">Punt on 2 green</button></div>';
+      offense += '<ul class="mini">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => '<li><b>' + n + '</b> ' + (PUNT[n] === 'block' ? 'Blocked' : PUNT[n] + ' yd') + '</li>').join('') + '</ul>';
+    }
+  } else {
+    offense += '<button type="button" class="good" data-act="go"' + (state.busy ? ' disabled' : '') + '>Roll</button>';
+  }
+  offense += '</div>';
+  return '<div class="cards">' + defense + offense + '</div>';
+}
+function render() {
+  if (!state) return;
+  const from = state.prevBall == null ? state.ball : state.prevBall;
+  const root = document.getElementById('game');
+  root.innerHTML =
+    '<div class="wrap">' +
+    '<div class="topactions"><strong>GRIDIRON DICE' + (state.ot ? ' · OT' : '') + '</strong><button type="button" class="ghost" data-act="new">New game</button></div>' +
+    fieldHTML() + bannerHTML() + actionHTML() + chartHTML() +
+    '<div class="log"><h3>Play by play</h3>' + (state.log.length ? '<ol>' + state.log.map((line) => '<li>' + esc(line) + '</li>').join('') + '</ol>' : '<p class="hint">Rolls land here.</p>') + '</div>' +
+    '</div>';
+  state.prevBall = state.ball;
+  root.querySelectorAll('.marker').forEach((el) => { el.style.setProperty('--from', from); });
+  const wrap = root.querySelector('.chart-wrap');
+  const hot = wrap && wrap.querySelector('.cell.hot');
+  if (hot) wrap.scrollLeft = Math.max(0, hot.offsetLeft - wrap.clientWidth / 2 + hot.clientWidth / 2);
+}
+
+function onGameClick(e) {
+  const btn = e.target.closest('[data-act]');
+  if (!btn || btn.disabled) return;
+  const act = btn.dataset.act;
+  if (act === 'new') { clearTimeout(state.timer); show('setup'); return; }
+  if (act === 'rematch') {
+    const teams = state.players.map((p) => p.team);
+    const names = state.players.map((p) => p.person);
+    clearTimeout(state.timer);
+    state = fresh(teams[0], teams[1], names[0], names[1], state.length);
+    render();
+    return;
+  }
+  if (act === 'toss') { rollToss(); return; }
+  if (act === 'receive' || act === 'kick') {
+    state.openingReceiver = act === 'receive' ? state.tossWinner : other(state.tossWinner);
+    state.phase = 'wilds';
+    state.banner = { title: 'Set the wild squares', text: short(state.players[state.openingReceiver]) + ' fills the three open squares. They stay for both teams.', tone: 'neutral' };
+    render();
+    return;
+  }
+  if (act === 'lock-wilds') {
+    state.wilds = state.wildPick.slice();
+    addLog('Wild squares locked.');
+    beginKickoff(state.openingReceiver);
+    return;
+  }
+  if (act === 'ot-kick') {
+    const recv = state.ot % 2 === 1 ? state.openingReceiver : other(state.openingReceiver);
+    beginKickoff(recv);
+    return;
+  }
+  if (act === 'kick-normal') { state.kick.style = 'normal'; render(); return; }
+  if (act === 'kick-onside') { state.kick.style = 'onside'; state.kick.step = 0; render(); return; }
+  if (act === 'fair') { fairCatch(); return; }
+  if (act === 'return') { state.kick.ret = 'return'; render(); return; }
+  if (act === 'ret-dice') { state.kick.dice = Number(btn.dataset.n); render(); return; }
+  if (act === 'ret-roll') { rollReturn(); return; }
+  if (act === 'onside-roll') { rollOnside(); return; }
+  if (act === 'mode') {
+    if (state.blitz && (state.blitz.type === 'short' || state.blitz.type === 'chart')) return;
+    state.diceMode = btn.dataset.mode;
+    render();
+    return;
+  }
+  if (act === 'aud-open') { state.audMenu = btn.dataset.by; state.blitzMenu = null; render(); return; }
+  if (act === 'aud-clear') { state.audible = null; state.audMenu = null; render(); return; }
+  if (act === 'aud-set') {
+    const by = btn.dataset.by;
+    const who = by === 'def' ? defP() : offP();
+    if (who.audiblesLeft <= 0) return;
+    if (by === 'def') state.audible = { by: 'def', row: Number(btn.dataset.row) };
+    else if (!(state.audible && state.audible.by === 'def')) state.audible = { by: 'off', row: Number(btn.dataset.row) };
+    state.audMenu = null;
+    render();
+    return;
+  }
+  if (act === 'blitz-open') { state.blitzMenu = true; state.audMenu = null; render(); return; }
+  if (act === 'blitz-clear') { state.blitz = null; state.blitzMenu = null; render(); return; }
+  if (act === 'blitz-short') { state.blitz = { type: 'short' }; state.blitzMenu = null; render(); return; }
+  if (act === 'blitz-chart') { state.blitz = { type: 'chart' }; state.blitzMenu = null; render(); return; }
+  if (act === 'blitz-menu-cross') { state.blitzMenu = 'cross'; render(); return; }
+  if (act === 'blitz-cross') { state.blitz = { type: 'cross', col: Number(btn.dataset.col) }; state.blitzMenu = null; render(); return; }
+  if (act === 'go') { state.fourth = 'go'; doRoll(); return; }
+  if (act === 'punt-open') { state.fourth = 'punt'; render(); return; }
+  if (act === 'punt') { rollPunt(Number(btn.dataset.n)); return; }
+  if (act === 'fg') { rollFg(); return; }
+  if (act === 'xp') { rollTry('xp'); return; }
+  if (act === 'two') { rollTry('two'); return; }
+  if (act === 'lock') { lockIn(); return; }
+  if (act === 'timeout') { callTimeout(); return; }
+  if (act === 'give-up') { state.pending.kind = 'tosquare'; lockIn(); return; }
+  if (act === 'reroll-hold') { defenseReroll(); return; }
+}
+
+function show(which) {
+  document.getElementById('setup').classList.toggle('active', which === 'setup');
+  document.getElementById('game').classList.toggle('active', which === 'game');
+}
+function groupsFor(league) {
+  const set = new Set();
+  TEAMS.forEach((t) => { if (league === 'all' || t.league === league) set.add(t.group); });
+  return [...set].sort((a, b) => groupRank(a) - groupRank(b) || a.localeCompare(b));
+}
+function fillGroup(i) {
+  const sel = document.getElementById('group-' + i);
+  const groups = groupsFor(pick.league[i]);
+  if (!groups.includes(pick.group[i])) pick.group[i] = 'all';
+  sel.innerHTML = '<option value="all">All groups</option>' + groups.map((g) => '<option value="' + esc(g) + '"' + (pick.group[i] === g ? ' selected' : '') + '>' + esc(g) + '</option>').join('');
+}
+function fillList(i) {
+  const host = document.getElementById('list-' + i);
+  const q = pick.q[i].trim().toLowerCase();
+  const rows = TEAMS.filter((t) => {
+    if (pick.league[i] !== 'all' && t.league !== pick.league[i]) return false;
+    if (pick.group[i] !== 'all' && t.group !== pick.group[i]) return false;
+    if (!q) return true;
+    return (t.city + ' ' + t.name + ' ' + t.abbr + ' ' + t.group + ' ' + t.league).toLowerCase().includes(q);
+  }).slice().sort((a, b) => groupRank(a.group) - groupRank(b.group) || fullName(a).localeCompare(fullName(b)));
+  if (!rows.length) { host.innerHTML = '<p class="empty">No teams match.</p>'; return; }
+  let html = '';
+  let last = '';
+  rows.forEach((t) => {
+    const head = pick.league[i] === 'all' ? t.league : t.group;
+    if (head !== last) { html += '<h3>' + esc(head) + '</h3>'; last = head; }
+    const taken = pick.id[1 - i] === t.id;
+    const selected = pick.id[i] === t.id;
+    html += '<button type="button" class="team-btn' + (selected ? ' selected' : '') + (taken ? ' taken' : '') + '" data-team="' + t.id + '" data-player="' + i + '" style="--c:' + t.color + ';--c2:' + t.color2 + '"' + (taken ? ' disabled' : '') + '><span><strong>' + esc(fullName(t)) + '</strong><small>' + esc(t.league) + ' · ' + esc(t.group) + '</small></span><span class="abbr">' + esc(t.abbr) + '</span></button>';
+  });
+  host.innerHTML = html;
+}
+function paintPick(i) {
+  const card = document.getElementById('sel-' + i);
+  const id = pick.id[i];
+  if (!id) { card.innerHTML = 'Pick a team.'; card.style.background = '#0b1812'; card.style.color = ''; card.style.borderStyle = 'dashed'; return; }
+  const t = teamById(id);
+  card.style.background = t.color;
+  card.style.color = ink(t.color);
+  card.style.borderStyle = 'solid';
+  card.innerHTML = '<strong>' + esc(fullName(t)) + '</strong><span>' + esc(t.league) + ' · ' + esc(t.group) + '</span>';
+}
+function updateStart() {
+  const btn = document.getElementById('start');
+  const ok = pick.id[0] && pick.id[1] && pick.id[0] !== pick.id[1];
+  btn.disabled = !ok;
+}
+function syncLeagueButtons(i) {
+  document.querySelectorAll('.seg[data-player="' + i + '"] [data-league]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.league === pick.league[i]);
+  });
+}
+function selectTeam(i, id) {
+  if (pick.id[1 - i] === id) return;
+  pick.id[i] = id;
+  paintPick(i);
+  fillList(0);
+  fillList(1);
+  updateStart();
+}
+function randomTeam(i) {
+  const pool = TEAMS.filter((t) => t.id !== pick.id[1 - i]);
+  const t = pool[Math.floor(Math.random() * pool.length)];
+  pick.league[i] = t.league;
+  pick.group[i] = 'all';
+  pick.q[i] = '';
+  document.getElementById('q-' + i).value = '';
+  syncLeagueButtons(i);
+  fillGroup(i);
+  selectTeam(i, t.id);
+}
+
+function runLogicTests() {
+  const cells = CHART.flat();
+  if (cells.filter((c) => c === 'TO').length !== 3) throw new Error('TO count');
+  if (cells.filter((c) => c[0] === 'W').length !== 3) throw new Error('wild count');
+  cells.forEach(parseCell);
+  GL.forEach(parseCell);
+  if (parseCell(CHART[2][8]).n !== 5) throw new Error('3 and 9 should be 5');
+  if (PUNT[3] !== 25 || PUNT[11] !== 65 || PUNT[12] !== 'block') throw new Error('punt chart');
+  const saved = state;
+  state = {
+    offense: 0, ball: 25, lineToGain: 35, down: 1, blitz: null, diceMode: 'safe',
+    players: [
+      { team: { league: 'NFL', name: 'Chiefs', city: 'Kansas City', abbr: 'KC' } },
+      { team: { league: 'College', name: 'Crimson Tide', city: 'Alabama', abbr: 'ALA' } }
+    ]
+  };
+  if (yardsToGoal() !== 75) throw new Error('ytg');
+  if (spotPhrase(25) !== 'the Chiefs 25') throw new Error(spotPhrase(25));
+  if (judgeYards(75).type !== 'td' || judgeYards(76).type !== 'ng' || judgeYards(10).type !== 'gain') throw new Error('judge');
+  state.ball = 96; state.lineToGain = 100;
+  if (judgeYards(4).type !== 'td' || judgeYards(5).type !== 'ng') throw new Error('exact');
+  state.offense = 1; state.ball = 75; state.lineToGain = 65; state.down = 1;
+  if (yardsToGoal() !== 75 || spotPhrase(75) !== 'the Alabama 25' || distanceToLine() !== 10) throw new Error('team1');
+  state.ball = 8; setSticks();
+  if (state.lineToGain !== 0 || downDistanceLabel().dd !== '1st & Goal') throw new Error('goal ' + state.lineToGain);
+  state.ball = 96; state.offense = 1;
+  if (roomBehind() !== 4 || judgeYards(-4).type !== 'ng' || judgeYards(-3).type !== 'gain') throw new Error('sack');
+  state.offense = 0; state.ball = 25; setSticks();
+  if (state.lineToGain !== 35) throw new Error('sticks');
+  const ids = new Set(TEAMS.map((t) => t.id));
+  if (ids.size !== TEAMS.length) throw new Error('duplicate team id');
+  state = saved;
+}
+
+function boot() {
+  try {
+    runLogicTests();
+  } catch (err) {
+    const el = document.getElementById('boot-error');
+    el.hidden = false;
+    el.textContent = 'Game check failed: ' + err.message;
+    throw err;
+  }
+  const nfl = TEAMS.filter((t) => t.league === 'NFL').length;
+  const col = TEAMS.length - nfl;
+  document.getElementById('team-count').textContent = 'Pass-and-play on this PC. ' + nfl + ' NFL teams and ' + col + ' college teams. Each of you picks a side, then you share the keyboard.';
+  [0, 1].forEach((i) => {
+    fillGroup(i);
+    fillList(i);
+    paintPick(i);
+    document.getElementById('q-' + i).addEventListener('input', (e) => {
+      pick.q[i] = e.target.value;
+      fillList(i);
+    });
+    document.getElementById('group-' + i).addEventListener('change', (e) => {
+      pick.group[i] = e.target.value;
+      fillList(i);
+    });
+  });
+  document.querySelectorAll('.seg').forEach((seg) => {
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-league]');
+      const r = e.target.closest('[data-random]');
+      const i = Number(seg.dataset.player);
+      if (r) { randomTeam(i); return; }
+      if (!b) return;
+      pick.league[i] = b.dataset.league;
+      pick.group[i] = 'all';
+      syncLeagueButtons(i);
+      fillGroup(i);
+      fillList(i);
+    });
+  });
+  document.querySelectorAll('.list').forEach((list) => {
+    list.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-team]');
+      if (!b || b.disabled) return;
+      selectTeam(Number(b.dataset.player), b.dataset.team);
+    });
+  });
+  document.getElementById('start').addEventListener('click', () => {
+    const t0 = teamById(pick.id[0]);
+    const t1 = teamById(pick.id[1]);
+    const allowed = Number(document.querySelector('input[name="len"]:checked').value);
+    clearTimeout(state && state.timer);
+    state = fresh(t0, t1, document.getElementById('name-0').value, document.getElementById('name-1').value, allowed);
+    show('game');
+    render();
+  });
+  document.getElementById('game').addEventListener('click', onGameClick);
+  document.getElementById('game').addEventListener('change', (e) => {
+    if (e.target.dataset.wild != null) state.wildPick[Number(e.target.dataset.wild)] = e.target.value;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.target.matches('input, select, textarea')) return;
+    if (!state || state.busy) return;
+    if (state.phase === 'pending' && state.pending && state.pending.kind !== 'tosquare' && state.pending.kind !== 'hold') lockIn();
+    else if (state.phase === 'snap' && state.down < 4) { state.fourth = 'go'; doRoll(); }
+    else if (state.phase === 'toss') rollToss();
+  });
+  updateStart();
+}
+boot();
+</script>
+</body>
+</html>

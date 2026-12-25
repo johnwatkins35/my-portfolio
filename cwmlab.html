@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CWMLab write-up · John Watkins</title>
+  <meta name="description" content="Admin setup for a collaborative work board: group roles, request access, Docs mention tables, and connecting a board to a portfolio. Cloud Dimensions is fictional.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a class="brand" href="index.html">John Watkins</a>
+      <ul>
+        <li><a href="index.html">Work</a></li>
+        <li><a href="write-ups.html" aria-current="page">Write-ups</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="writeup">
+    <section class="hero">
+      <p class="kicker">ServiceNow · Collaborative Work Management</p>
+      <h1>CWMLab admin setup</h1>
+      <p class="lede">
+        Cloud Dimensions is a fictional enterprise. Identity is running a
+        30-day MFA enrollment push for field offices. The team tracks that
+        work on a shared board, keeps notes in a Doc, and surfaces the board
+        on a portfolio plan. A Personal Developer Instance hibernates after
+        inactivity, so
+        <a href="cwmlab/index.html">CWMLab</a>
+        is the public click-through. This page records the administrator
+        setup behind that board. Original practice notes. Not an official
+        ServiceNow product or course item.
+      </p>
+      <div class="actions">
+        <a class="btn" href="cwmlab/index.html">Launch CWMLab</a>
+        <a class="btn btn-secondary" href="write-ups.html">Back to write-ups</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Why a board, and not a full project</h2>
+      <p>
+        The enrollment work is ad hoc. The team needs owners, dates, and a
+        shared list. They do not need project financials or resource plans.
+        A collaborative board holds the tasks. A portfolio manager still
+        needs to see that board next to other identity investments, so the
+        board is linked as a planning item after the space is usable.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>Group roles</h2>
+      <p>
+        The collaborative-work user role is the door to the workspace.
+        Without it, a person cannot open a space, a board, or a Doc. Assign
+        that role to the Identity group rather than to each person. New
+        members inherit access when they join the group. After the grant,
+        impersonate one member and confirm the workspace opens. Impersonate
+        a portfolio manager who is not in the group and confirm the
+        workspace stays closed until that person is added.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>Request access</h2>
+      <p>
+        People will invite teammates who do not yet have the role. Turn on
+        the request-access property so the workspace shows a Request access
+        button. That click raises an event. For a small team, an email to
+        the administrator can be enough. For a tracked grant, route the
+        event to a catalog request so the approval, the role grant, and the
+        audit trail sit on one record. After the property is on, impersonate
+        a user without the role, send the request, and confirm the event in
+        the event log. Then grant the role and confirm the workspace opens.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>Docs mention tables</h2>
+      <p>
+        A Doc can mention a board task by default. The mention reads the
+        live record, so a state change on the board shows up in the notes
+        without a rewrite. Enrollment notes also need to point at incidents
+        that steal the same engineers. Add Incident to the record-mention
+        configuration, keep the JSON valid, and confirm a writer can insert
+        an incident mention and open the source record from the Doc. If the
+        source record is deleted, the mention stays on the page and the live
+        fields go empty, so writers should mention records the team intends
+        to keep.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>Connect the board to a portfolio</h2>
+      <p>
+        A portfolio manager sees demands, projects, and other planning items
+        on a plan. To include this board, confirm the board type is allowed
+        as a planning item, add it to the lens the plan uses, and put
+        Portfolio on the board form. On Enrollment work, set Portfolio to
+        Field identity 2027. Open that plan and confirm the board appears as
+        a planning item. Percent complete follows Closed Complete tasks on
+        the board. Linking the board does not copy the tasks into a project.
+        It gives the portfolio a live view of the same work.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2>What the lab asks a reviewer to do</h2>
+      <ul class="plain">
+        <li>Open Enrollment work and use List, Kanban, and Gantt. Move one task.</li>
+        <li>Grant Nina Calder space access. She is assigned Train Juneau night shift and starts with a lock.</li>
+        <li>Close Draft field-office enrollment script, confirm the owner notice, and mention a live task in Enrollment notes.</li>
+        <li>Connect the three Identity incidents, update one from the board, and open the board on Field identity 2027.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>What this write-up is not</h2>
+      <p class="lede">
+        These notes describe administrator choices and the checks that
+        follow them. They are not a copy of a vendor lab guide. CWMLab does
+        not run a live instance, a real CMDB, or Strategic Planning
+        Workspace. SNLab remains the operations-workspace lab. The Cloud
+        Dimensions capstone remains the ITSM and Workflow Studio write-up.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 John Watkins</p>
+  </footer>
+</body>
+</html>

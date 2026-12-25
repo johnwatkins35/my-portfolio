@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DutyLine · John Watkins</title>
+  <meta name="description" content="DutyLine is a local military-to-civilian and federal resume workshop. The profile stays in the browser.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a class="brand" href="index.html">John Watkins</a>
+      <ul>
+        <li><a href="index.html">Work</a></li>
+        <li><a href="write-ups.html">Write-ups</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="kicker">Local · Browser only</p>
+      <h1>DutyLine</h1>
+      <p class="lede">
+        A resume workshop for service members, veterans, spouses, and dependents.
+        It builds a civilian draft and a federal-style draft from a specialty code,
+        a rank, and duty bullets. The account stays in the browser on this PC.
+      </p>
+      <div class="actions">
+        <a class="btn" href="milresume/index.html">Launch DutyLine</a>
+        <a class="btn btn-secondary" href="milresume/README.md">Read the setup</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>How to run it</h2>
+      <ul class="plain">
+        <li>Double-click <a href="milresume/start_milresume.cmd"><code>milresume/start_milresume.cmd</code></a>. The browser opens at <code>http://127.0.0.1:8771/</code>.</li>
+        <li>Leave the DutyLine server window open. Close it when you are done. Python 3 has to be installed.</li>
+        <li>Create an account, or load the fictional Alex Rivera practice profile and click through before entering your own record.</li>
+        <li>Download a JSON backup from the dashboard. Clearing the browser's site data deletes the account.</li>
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>What the workshop does</h2>
+      <ul class="plain">
+        <li>Setup steps: welcome, upload or start fresh, career field, clearance, veterans preference, service, contact, summary, education, skills, certificates, experience, preview, and preferences.</li>
+        <li>A saved list of common specialty codes suggests a civilian title. Unknown codes still accept a title you type.</li>
+        <li>Translate rewrites common service shorthand in the bullets. You read the line before you send it.</li>
+        <li>The score flags missing numbers, jargon, and missing header pieces. The job match counts overlap with a pasted posting and does not invent duties.</li>
+        <li>Print uses the browser's print dialog, which can save a PDF.</li>
+      </ul>
+      <p class="lede">DutyLine is not Best Military Resume and it is not affiliated with that site. PDF and Word files are not parsed. Paste the text, or save the file as .txt.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 John Watkins</p>
+  </footer>
+</body>
+</html>
